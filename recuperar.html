@@ -1,0 +1,125 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recuperar contraseña | RPG</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;display:flex;align-items:center;
+ justify-content:center;padding:20px;
+ font-family:Arial,sans-serif;color:white;
+ background:radial-gradient(circle,#1761a7,#061b3b 75%);
+}
+.panel{
+ width:100%;max-width:420px;padding:35px 25px;
+ text-align:center;border:1px solid #4779ad;
+ border-radius:25px;background:#09264dcc;
+ box-shadow:0 15px 45px #0007;
+}
+h1{font-size:48px;margin:0;text-shadow:3px 4px #52799e}
+h2{font-size:23px}
+p{color:#d5e6ff;line-height:1.5}
+input{
+ width:100%;padding:15px;margin:9px 0;
+ border:1px solid #8bb9ef;border-radius:12px;
+ font-size:16px;background:#f5f8ff;color:#123;
+}
+button{
+ width:100%;padding:16px;margin-top:15px;
+ border:0;border-radius:30px;background:#c4e0ff;
+ color:#09264c;font-size:16px;font-weight:bold;
+}
+#mensaje{margin-top:18px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="panel">
+<h1>RPG</h1>
+<p>CALIDAD GARANTIZADA</p>
+<h2>Nueva contraseña</h2>
+<p>Escribe tu nueva contraseña para recuperar el acceso a tu cuenta.</p>
+
+<form id="formulario">
+<input id="password" type="password" placeholder="Nueva contraseña" minlength="8" required>
+<input id="confirmar" type="password" placeholder="Confirmar contraseña" minlength="8" required>
+<button id="guardar" type="submit">GUARDAR CONTRASEÑA</button>
+</form>
+<div id="mensaje">Comprobando el enlace de recuperación...</div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://hjyvankqjewcamevpxgo.supabase.co";
+const SUPABASE_KEY = "sb_publishable_0KlcQw7BjvocAb2yXe6NWQ_L6Qutfwf";
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const mensaje = document.getElementById("mensaje");
+const formulario = document.getElementById("formulario");
+const boton = document.getElementById("guardar");
+
+let sesionLista = false;
+
+async function comprobarSesion(){
+  const {data,error} = await db.auth.getSession();
+  if(error || !data.session){
+    mensaje.textContent = "El enlace no es válido o ha caducado. Solicita otro correo de recuperación.";
+    formulario.style.display = "none";
+    return;
+  }
+  sesionLista = true;
+  mensaje.textContent = "¡Enlace válido! Ya puedes crear tu nueva contraseña.";
+}
+
+db.auth.onAuthStateChange((event, session) => {
+  if(event === "PASSWORD_RECOVERY" && session){
+    sesionLista = true;
+    mensaje.textContent = "¡Enlace válido! Ya puedes crear tu nueva contraseña.";
+    formulario.style.display = "block";
+  }
+});
+
+comprobarSesion();
+
+formulario.addEventListener("submit", async (e)=>{
+  e.preventDefault();
+
+  if(!sesionLista){
+    mensaje.textContent = "Primero debes abrir un enlace válido de recuperación.";
+    return;
+  }
+
+  const password = document.getElementById("password").value;
+  const confirmar = document.getElementById("confirmar").value;
+
+  if(password.length < 8){
+    mensaje.textContent = "La contraseña debe tener al menos 8 caracteres.";
+    return;
+  }
+
+  if(password !== confirmar){
+    mensaje.textContent = "Las contraseñas no coinciden.";
+    return;
+  }
+
+  boton.disabled = true;
+  boton.textContent = "GUARDANDO...";
+
+  const {error} = await db.auth.updateUser({password});
+
+  if(error){
+    mensaje.textContent = "No se pudo cambiar la contraseña: " + error.message;
+    boton.disabled = false;
+    boton.textContent = "GUARDAR CONTRASEÑA";
+    return;
+  }
+
+  mensaje.textContent = "¡Contraseña cambiada correctamente! Ya puedes entrar al panel RPG ADMIN.";
+  formulario.style.display = "none";
+  await db.auth.signOut();
+});
+</script>
+</body>
+</html>
