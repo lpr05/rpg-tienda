@@ -217,6 +217,58 @@ body {
   line-height: 1.8;
 }
 
+.tarjeta-categoria {
+  position: relative;
+  min-height: 155px;
+  margin-bottom: 16px;
+  overflow: hidden;
+  border-radius: 15px;
+  background: linear-gradient(135deg,#164a82,#071a3b);
+  border: 1px solid rgba(255,255,255,.18);
+  box-shadow: 0 8px 20px rgba(0,0,0,.22);
+}
+.tarjeta-categoria img {
+  display: block;
+  width: 100%;
+  height: 175px;
+  object-fit: cover;
+}
+.tarjeta-categoria.sin-foto {
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center,#245b91,#08234a);
+}
+.tarjeta-categoria.sin-foto::before {
+  content: "🍽️";
+  position: absolute;
+  font-size: 55px;
+  opacity: .35;
+}
+.nombre-categoria {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 35px 16px 16px;
+  color: white;
+  font-size: 21px;
+  font-weight: 800;
+  text-shadow: 0 2px 8px #000;
+  background: linear-gradient(transparent,rgba(0,0,0,.88));
+}
+.descripcion-categoria {
+  padding: 12px 14px 14px;
+  color: #d5e6fa;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.producto-categoria {
+  margin: 0 12px 12px;
+  padding: 13px;
+  border-radius: 10px;
+  background: rgba(255,255,255,.07);
+}
+
 footer {
   text-align: center;
   padding: 30px 15px;
@@ -339,45 +391,44 @@ async function cargarCatalogo() {
 
   categorias.forEach(categoria => {
     const bloque = document.createElement("div");
-    bloque.style.marginBottom = "18px";
-    bloque.style.padding = "14px";
-    bloque.style.borderRadius = "12px";
-    bloque.style.background = "rgba(255,255,255,.06)";
-
-    const titulo = document.createElement("h3");
-    titulo.textContent = categoria.name;
-    titulo.style.color = "white";
-    bloque.appendChild(titulo);
-
-    if (categoria.description) {
-      const desc = document.createElement("p");
-      desc.textContent = categoria.description;
-      bloque.appendChild(desc);
-    }
+    bloque.className = "tarjeta-categoria" + (categoria.image_url ? "" : " sin-foto");
 
     if (categoria.image_url) {
       const img = document.createElement("img");
       img.src = categoria.image_url;
       img.alt = categoria.name;
-      img.style.width = "100%";
-      img.style.maxHeight = "180px";
-      img.style.objectFit = "cover";
-      img.style.borderRadius = "10px";
+      img.loading = "lazy";
+      img.onerror = () => {
+        img.remove();
+        bloque.classList.add("sin-foto");
+      };
       bloque.appendChild(img);
+    }
+
+    const titulo = document.createElement("h3");
+    titulo.className = "nombre-categoria";
+    titulo.textContent = categoria.name;
+    bloque.appendChild(titulo);
+
+    if (categoria.description) {
+      const desc = document.createElement("p");
+      desc.className = "descripcion-categoria";
+      desc.textContent = categoria.description;
+      bloque.appendChild(desc);
     }
 
     const listaProductos = productos.filter(p => p.category_id === categoria.id);
 
     if (!listaProductos.length) {
       const vacio = document.createElement("p");
+      vacio.className = "descripcion-categoria";
       vacio.textContent = "Próximamente añadiremos productos a esta categoría.";
       bloque.appendChild(vacio);
     }
 
     listaProductos.forEach(producto => {
       const tarjeta = document.createElement("div");
-      tarjeta.style.padding = "12px 0";
-      tarjeta.style.borderTop = "1px solid rgba(255,255,255,.13)";
+      tarjeta.className = "producto-categoria";
 
       if (producto.image_url) {
         const foto = document.createElement("img");
@@ -429,7 +480,7 @@ async function cargarCatalogo() {
     });
 
     lista.appendChild(bloque);
-  });
+  });;
 }
 
 document.addEventListener("DOMContentLoaded", cargarCatalogo);
