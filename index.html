@@ -905,7 +905,7 @@ async function cargarCatalogo() {
 // Capturamos COMPRAR desde el documento para impedir cualquier navegación antigua a WhatsApp.
 document.addEventListener("click", event => {
   const botonComprar = event.target.closest(".boton-pedido");
-  if (!botonComprar) return;
+  if (!botonComprar || !botonComprar.productoRpg) return;
   event.preventDefault();
   event.stopImmediatePropagation();
   if (botonComprar.productoRpg) {
