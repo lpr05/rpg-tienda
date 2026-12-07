@@ -478,7 +478,7 @@ async function cargarCatalogo() {
       desc.textContent = categoria.description;
       portada.appendChild(desc);
     }
-    if (categoria.image_url) bloque.appendChild(portada);
+    if (categoria.image_url || categoria.description) bloque.appendChild(portada);
 
     const zonaProductos = document.createElement("div");
     zonaProductos.className = "productos-categoria";
