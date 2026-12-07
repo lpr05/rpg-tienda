@@ -320,28 +320,38 @@ body {
 }
 .producto-categoria:last-child { margin-bottom: 0; }
 .producto-nombre {
-  width: 100%;
-  min-width: 0;
-  padding: 16px;
-  border: 0;
-  background: linear-gradient(100deg,#123d72,#0b2b56);
-  color: white;
-  text-align: left;
-  font-size: 16px;
-  font-weight: bold;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  cursor: pointer;
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  width:100%;
+  min-width:0;
+  min-height:54px;
+  height:auto;
+  padding:16px;
+  border:0;
+  background:linear-gradient(100deg,#123d72,#0b2b56);
+  color:white;
+  text-align:left;
+  text-indent:0;
+  font-size:16px;
+  font-weight:bold;
+  line-height:1.4;
+  white-space:normal;
+  overflow:visible;
+  cursor:pointer;
 }
 .producto-titulo-texto {
-  flex: 1 1 auto;
-  min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  word-break: normal;
-  line-height: 1.35;
+  display:block;
+  flex:1 1 0;
+  min-width:0;
+  max-width:100%;
+  white-space:normal;
+  overflow:visible;
+  overflow-wrap:break-word;
+  word-break:normal;
+  text-overflow:clip;
+  line-height:1.4;
 }
 .producto-flecha {
   flex: 0 0 auto;
@@ -735,7 +745,8 @@ async function cargarCatalogo() {
       pedido.type = "button";
       pedido.className = "boton-pedido";
       pedido.textContent = "COMPRAR";
-      pedido.addEventListener("click", () => abrirFormularioPedido(producto));
+      // Guardamos el producto en el propio botón para abrir el formulario de forma segura.
+      pedido.productoRpg = producto;
       detalle.appendChild(pedido);
 
       botonNombre.addEventListener("click", () => {
@@ -761,6 +772,15 @@ async function cargarCatalogo() {
     lista.appendChild(bloque);
   });
 }
+
+// Capturamos COMPRAR desde el documento para impedir cualquier navegación antigua a WhatsApp.
+document.addEventListener("click", event => {
+  const botonComprar = event.target.closest(".boton-pedido");
+  if (!botonComprar) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (botonComprar.productoRpg) abrirFormularioPedido(botonComprar.productoRpg);
+}, true);
 
 document.getElementById("cerrarPedido").addEventListener("click", cerrarFormularioPedido);
 document.getElementById("pedidoModal").addEventListener("click", event => {
