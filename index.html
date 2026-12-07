@@ -543,13 +543,6 @@ footer {
         <strong id="nombreResumenPedido"></strong>
         <small id="precioResumenPedido"></small>
       </div>
-    </div>
-    <label for="clienteNombre">Nombre</label>
-    <input id="clienteNombre" name="nombre" autocomplete="given-name" required maxlength="70" placeholder="Tu nombre">
-    <label for="clienteApellido">Apellidos</label>
-    <input id="clienteApellido" name="apellidos" autocomplete="family-name" required maxlength="100" placeholder="Tus apellidos">
-    <label for="clienteTelefono">Teléfono de contacto</label>
-    <input id="clienteTelefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel" required maxlength="30" placeholder="Número donde podemos contactarte">
     <label style="display:block;margin-top:18px;font-size:16px;font-weight:800;color:#fff">🚚 ¿CÓMO DESEAS RECIBIR TU COMPRA?</label>
     <div class="opciones-pago" style="display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 14px">
       <label class="opcion-pago" style="display:flex;align-items:center;gap:8px"><input type="radio" name="entrega" value="Domicilio" required> 🏠 Domicilio</label>
@@ -560,6 +553,14 @@ footer {
       <label for="clienteDireccion">Dirección de entrega</label>
       <textarea id="clienteDireccion" name="direccion" autocomplete="street-address" maxlength="300" placeholder="Calle, número, entre calles, municipio..."></textarea>
     </div>
+
+    </div>
+    <label for="clienteNombre">Nombre</label>
+    <input id="clienteNombre" name="nombre" autocomplete="given-name" required maxlength="70" placeholder="Tu nombre">
+    <label for="clienteApellido">Apellidos</label>
+    <input id="clienteApellido" name="apellidos" autocomplete="family-name" required maxlength="100" placeholder="Tus apellidos">
+    <label for="clienteTelefono">Teléfono de contacto</label>
+    <input id="clienteTelefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel" required maxlength="30" placeholder="Número donde podemos contactarte">
     <label>Tipo de pago</label>
     <div class="opciones-pago">
       <label class="opcion-pago"><input type="radio" name="pago" value="Efectivo" required> Efectivo</label>
