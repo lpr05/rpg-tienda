@@ -137,9 +137,11 @@ async function checkAdmin(){
     .maybeSingle();
 
   if(error || !data){
-    await db.auth.signOut();
-    $("loginMessage").textContent="Esta cuenta no tiene permisos de administración.";
-    return;
+  $("loginMessage").textContent =
+    "Error: " + (error ? error.message : "No se encontró el usuario administrador.")
+    + " ID: " + user.id;
+  return;
+  }
   }
 
   $("login").style.display="none";
