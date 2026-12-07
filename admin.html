@@ -97,7 +97,7 @@ hr{border-color:#31577f;margin:20px 0}
 <form id="settingsForm">
 <label>Número de WhatsApp con código de país</label>
 <input id="whatsapp" placeholder="Ej. 535XXXXXXXX" required>
-<button type="submit">Guardar WhatsApp</button>
+<button id="saveWhatsappButton" type="submit">Guardar WhatsApp</button>
 <p id="whatsappMessage" style="color:#b9dcff;white-space:pre-wrap;margin-top:10px"></p>
 </form>
 </div>
@@ -332,6 +332,7 @@ async function loadSettings(){
 
 $("settingsForm").addEventListener("submit",async e=>{
   e.preventDefault();
+  $("whatsappMessage").textContent="El botón respondió. Conectando con RPG...";
   const button=e.submitter;
   const number=$("whatsapp").value.replace(/\D/g,"");
   if(!number){
@@ -339,6 +340,7 @@ $("settingsForm").addEventListener("submit",async e=>{
     return;
   }
   if(button) button.disabled=true;
+  $("whatsappMessage").textContent="Guardando número de WhatsApp...";
   msg("Guardando número de WhatsApp...");
   try{
     const {data:existing,error:readError}=await db.from("rpg_settings")
