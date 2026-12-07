@@ -547,6 +547,7 @@ footer {
   <header class="cabecera">
     <div class="mini-logo">RPG</div>
     <div class="eslogan">CALIDAD GARANTIZADA</div>
+    <button type="button" id="abrirCarrito" class="boton-pedido">🛒 Mi carrito (<span id="contadorCarrito">0</span>)</button>
   </header>
 
   <section class="rpg-carrusel" aria-label="Productos que ofrecemos">
@@ -593,6 +594,7 @@ footer {
 
 </section>
 
+<div id="carritoModal" style="display:none;position:fixed;inset:0;z-index:9998;background:#000c;padding:18px;overflow:auto"><section style="max-width:600px;margin:30px auto;background:#12345f;padding:20px;border-radius:16px"><button type="button" id="cerrarCarrito" class="cerrar-pedido">×</button><h2>🛒 Mi carrito</h2><div id="listaCarrito"></div><h3 id="totalCarrito"></h3><button type="button" id="continuarCompra" class="confirmar-pedido">CONTINUAR CON LA COMPRA</button></section></div>
 <div id="pedidoModal" role="dialog" aria-modal="true" aria-labelledby="tituloFormulario">
   <form class="formulario-pedido" id="formularioPedido">
     <button class="cerrar-pedido" type="button" id="cerrarPedido" aria-label="Cerrar">×</button>
@@ -647,27 +649,18 @@ const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let numeroWhatsApp = "";
 let productoSeleccionado = null;
+let carritoRPG = JSON.parse(localStorage.getItem("rpg_carrito") || "[]");
 let tasaCambioUSD = 0;
 
-function abrirFormularioPedido(producto) {
-  productoSeleccionado = producto;
-  document.getElementById("nombreResumenPedido").textContent = producto.name;
-  document.getElementById("precioResumenPedido").textContent =
-    "Precio: " + Number(producto.price).toLocaleString("es-ES", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }) + " CUP";
+function abrirFormularioPedido() {
+  if(!carritoRPG.length){alert("Tu carrito está vacío.");return;}
+  productoSeleccionado = carritoRPG[0].producto;
+  document.getElementById("nombreResumenPedido").textContent = carritoRPG.map(x=>x.cantidad+" × "+x.producto.name).join(" · ");
+  document.getElementById("precioResumenPedido").textContent = "Total: "+dineroRPG(totalRPG())+" CUP";
   actualizarResumenMoneda();
   document.querySelectorAll('input[name="pago"],input[name="moneda"]').forEach(input=>input.checked=false);
   actualizarOpcionesMoneda();
-  const foto = document.getElementById("fotoResumenPedido");
-  if (producto.image_url) {
-    foto.src = producto.image_url;
-    foto.style.display = "block";
-  } else {
-    foto.removeAttribute("src");
-    foto.style.display = "none";
-  }
+  const foto = document.getElementById("fotoResumenPedido");foto.removeAttribute("src");foto.style.display="none";
   document.getElementById("pedidoModal").classList.add("visible");
   document.body.style.overflow = "hidden";
   document.getElementById("pedidoModal").scrollTop = 0;
@@ -677,6 +670,24 @@ function cerrarFormularioPedido() {
   document.getElementById("pedidoModal").classList.remove("visible");
   document.body.style.overflow = "";
 }
+
+
+function dineroRPG(v){return Number(v).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function totalRPG(){return carritoRPG.reduce((t,x)=>t+Number(x.producto.price)*Number(x.cantidad),0);}
+function guardarCarritoRPG(){localStorage.setItem("rpg_carrito",JSON.stringify(carritoRPG));actualizarCarritoRPG();}
+function actualizarCarritoRPG(){
+ const c=document.getElementById("contadorCarrito"),l=document.getElementById("listaCarrito"),t=document.getElementById("totalCarrito");
+ if(c)c.textContent=carritoRPG.reduce((n,x)=>n+Number(x.cantidad),0);
+ if(l)l.innerHTML=carritoRPG.length?carritoRPG.map((x,i)=>'<div style="padding:12px;border-bottom:1px solid #ffffff33"><b>'+String(x.producto.name).replace(/[&<>]/g,'')+'</b><p>'+x.cantidad+' × '+dineroRPG(x.producto.price)+' CUP</p><button type="button" onclick="ajustarCarritoRPG('+i+',-1)">−</button><button type="button" onclick="ajustarCarritoRPG('+i+',1)">+</button><button type="button" onclick="quitarCarritoRPG('+i+')">Quitar</button><p>Subtotal: '+dineroRPG(x.cantidad*x.producto.price)+' CUP</p></div>').join(""):"<p class='vacio'>Tu carrito está vacío.</p>";
+ if(t)t.textContent="Total: "+dineroRPG(totalRPG())+" CUP";
+}
+window.ajustarCarritoRPG=(i,n)=>{if(!carritoRPG[i])return;carritoRPG[i].cantidad+=n;if(carritoRPG[i].cantidad<=0)carritoRPG.splice(i,1);guardarCarritoRPG();};
+window.quitarCarritoRPG=i=>{carritoRPG.splice(i,1);guardarCarritoRPG();};
+document.getElementById("abrirCarrito").addEventListener("click",()=>{actualizarCarritoRPG();document.getElementById("carritoModal").style.display="block";document.body.style.overflow="hidden";});
+document.getElementById("cerrarCarrito").addEventListener("click",()=>{document.getElementById("carritoModal").style.display="none";document.body.style.overflow="";});
+document.getElementById("carritoModal").addEventListener("click",e=>{if(e.target.id==="carritoModal"){e.currentTarget.style.display="none";document.body.style.overflow="";}});
+document.getElementById("continuarCompra").addEventListener("click",()=>{if(!carritoRPG.length){alert("Tu carrito está vacío.");return;}document.getElementById("carritoModal").style.display="none";abrirFormularioPedido();});
+actualizarCarritoRPG();
 
 function comenzar() {
   const inicio = document.getElementById("inicio");
@@ -855,9 +866,16 @@ async function cargarCatalogo() {
       const pedido = document.createElement("button");
       pedido.type = "button";
       pedido.className = "boton-pedido";
-      pedido.textContent = "COMPRAR";
-      // Guardamos el producto en el propio botón para abrir el formulario de forma segura.
+      pedido.textContent = "AÑADIR AL CARRITO";
       pedido.productoRpg = producto;
+      const selector=document.createElement("div");selector.className="cantidad-producto";
+      const menos=document.createElement("button");menos.type="button";menos.textContent="−";
+      const cantidad=document.createElement("span");cantidad.textContent="1";let unidades=1;
+      const mas=document.createElement("button");mas.type="button";mas.textContent="+";
+      menos.onclick=()=>{unidades=Math.max(1,unidades-1);cantidad.textContent=unidades;};
+      mas.onclick=()=>{unidades=Math.min(999,unidades+1);cantidad.textContent=unidades;};
+      selector.append(menos,cantidad,mas);detalle.appendChild(selector);
+      pedido.dataset.cantidad="1";menos.onclick=()=>{unidades=Math.max(1,unidades-1);cantidad.textContent=unidades;pedido.dataset.cantidad=unidades;};mas.onclick=()=>{unidades=Math.min(999,unidades+1);cantidad.textContent=unidades;pedido.dataset.cantidad=unidades;};
       detalle.appendChild(pedido);
 
       botonNombre.addEventListener("click", () => {
@@ -890,14 +908,19 @@ document.addEventListener("click", event => {
   if (!botonComprar) return;
   event.preventDefault();
   event.stopImmediatePropagation();
-  if (botonComprar.productoRpg) abrirFormularioPedido(botonComprar.productoRpg);
+  if (botonComprar.productoRpg) {
+    const p=botonComprar.productoRpg, n=Math.max(1,Number(botonComprar.dataset.cantidad||1));
+    const found=carritoRPG.find(x=>String(x.producto.id)===String(p.id));
+    if(found)found.cantidad+=n;else carritoRPG.push({producto:p,cantidad:n});
+    guardarCarritoRPG();botonComprar.textContent="✓ AÑADIDO";setTimeout(()=>botonComprar.textContent="AÑADIR AL CARRITO",1200);
+  }
 }, true);
 
 function formatoDinero(valor){return Number(valor).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2});}
 function actualizarResumenMoneda(){
   const resumen=document.getElementById("precioResumenUSD");
   if(!productoSeleccionado||!resumen)return;
-  resumen.textContent=tasaCambioUSD>0?"Equivalente: "+formatoDinero(Number(productoSeleccionado.price)/tasaCambioUSD)+" USD":"La tasa USD todavía no está configurada.";
+  resumen.textContent=tasaCambioUSD>0?"Equivalente total: "+formatoDinero(totalRPG()/tasaCambioUSD)+" USD":"La tasa USD todavía no está configurada.";
 }
 function actualizarOpcionesMoneda(){
   const pago=document.querySelector('input[name="pago"]:checked')?.value||"";
@@ -910,9 +933,9 @@ function actualizarOpcionesMoneda(){
   if(!activa){aviso.textContent="";return;}
   const moneda=document.querySelector('input[name="moneda"]:checked')?.value||"";
   if(moneda==="USD"&&tasaCambioUSD>0&&productoSeleccionado){
-    aviso.textContent="Total a pagar: "+formatoDinero(Number(productoSeleccionado.price)/tasaCambioUSD)+" USD (tasa: 1 USD = "+formatoDinero(tasaCambioUSD)+" CUP).";
+    aviso.textContent="Total a pagar: "+formatoDinero(totalRPG()/tasaCambioUSD)+" USD (tasa: 1 USD = "+formatoDinero(tasaCambioUSD)+" CUP).";
   }else if(moneda==="USD"){aviso.textContent="La tienda todavía no ha configurado una tasa de cambio USD.";}
-  else if(moneda==="CUP"){aviso.textContent="Total a pagar: "+formatoDinero(Number(productoSeleccionado.price))+" CUP.";}
+  else if(moneda==="CUP"){aviso.textContent="Total a pagar: "+formatoDinero(totalRPG())+" CUP.";}
   else{aviso.textContent="Selecciona CUP o USD.";}
 }
 document.querySelectorAll('input[name="pago"]').forEach(input=>input.addEventListener("change",actualizarOpcionesMoneda));
@@ -981,7 +1004,8 @@ document.getElementById("formularioPedido").addEventListener("submit", async eve
     const avisoEntrega = entrega === "Domicilio"
       ? "Al recibir el pedido el comercial le asignara costo a la mensajería"
       : "Al recibir el pedido el comercial le dejara saber dónde puede recoger su compra";
-    const precio = Number(productoSeleccionado.price);
+    const precio = Number(totalRPG());
+    const itemsPedido=carritoRPG.map(x=>({product_id:x.producto.id,product_name:x.producto.name,quantity:x.cantidad,unit_price:Number(x.producto.price),subtotal:Number(x.producto.price)*x.cantidad,image_url:x.producto.image_url||null}));
     if(pago==="Efectivo"&&!["CUP","USD"].includes(moneda)) throw new Error("Selecciona CUP o USD para pagar en efectivo.");
     if(pago==="Efectivo"&&moneda==="USD"&&(!Number.isFinite(tasaCambioUSD)||tasaCambioUSD<=0)) throw new Error("La tienda todavía no ha configurado la tasa de cambio USD.");
     const importeUSD=moneda==="USD"?Number((precio/tasaCambioUSD).toFixed(2)):null;
@@ -997,9 +1021,11 @@ document.getElementById("formularioPedido").addEventListener("submit", async eve
         exchange_rate: moneda==="USD"?tasaCambioUSD:null,
         amount_usd: importeUSD,
         delivery_method: entrega,
-        product_name: productoSeleccionado.name,
+        product_name: carritoRPG.length>1?carritoRPG.length+" productos":carritoRPG[0].producto.name,
         product_price: precio,
-        product_image_url: productoSeleccionado.image_url || null,
+        product_image_url: carritoRPG[0].producto.image_url || null,
+        cart_items: itemsPedido,
+        cart_total_cup: precio,
         status: "Nuevo"
       });
 
@@ -1019,8 +1045,9 @@ document.getElementById("formularioPedido").addEventListener("submit", async eve
       ...(entrega === "Domicilio" ? ["📍 Dirección de entrega: " + direccion] : []),
       "ℹ️ " + avisoEntrega,
       "",
-      "📦 Producto: " + productoSeleccionado.name,
-      "💰 Precio base: " + precioTexto + " CUP",
+      "🛒 PRODUCTOS DEL PEDIDO:",
+      ...itemsPedido.map(x=>"• "+x.quantity+" × "+x.product_name+" — "+formatoDinero(x.unit_price)+" CUP = "+formatoDinero(x.subtotal)+" CUP"),
+      "💰 TOTAL: " + precioTexto + " CUP",
       "💳 Tipo de pago: " + pago,
       ...(moneda?[ "💵 Moneda de pago: " + moneda ]:[]),
       ...(moneda==="USD"?["💲 Total en USD: "+formatoDinero(importeUSD)+" USD","📊 Tasa aplicada: 1 USD = "+formatoDinero(tasaCambioUSD)+" CUP"]:[]),
@@ -1030,6 +1057,7 @@ document.getElementById("formularioPedido").addEventListener("submit", async eve
 
     const enlace = "https://api.whatsapp.com/send?phone=" + numeroWhatsApp +
       "&text=" + encodeURIComponent(mensaje);
+    localStorage.removeItem("rpg_carrito");carritoRPG=[];actualizarCarritoRPG();
     window.location.href = enlace;
   } catch (error) {
     console.error("No se pudo registrar el pedido:", error);
