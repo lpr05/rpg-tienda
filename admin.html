@@ -567,7 +567,8 @@ async function loadOrders(){
       <h3>${safe(o.product_name||"Producto")}</h3>
       <p><b>Cliente:</b> ${safe(customer)}</p>
       <p><b>Teléfono:</b> ${safe(o.customer_phone)}</p>
-      <p><b>Dirección:</b> ${safe(o.delivery_address)}</p>
+      <p><b>Entrega:</b> ${safe(o.delivery_method||"No especificada")}</p>
+      ${o.delivery_method==="Domicilio"?`<p><b>Dirección:</b> ${safe(o.delivery_address||"No indicada")}</p>`:""}
       <p><b>Pago:</b> ${safe(o.payment_method)}</p>
       <p><b>Precio:</b> ${safe(price)}</p>
       <label for="status-${safe(o.id)}">Estado del pedido</label>
