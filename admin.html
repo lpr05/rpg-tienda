@@ -65,8 +65,8 @@ hr{border-color:#31577f;margin:20px 0}
 <input id="categoryName" required placeholder="Ej. Bebidas">
 <label>Descripción</label>
 <textarea id="categoryDescription" placeholder="Descripción opcional"></textarea>
-<label>Enlace de imagen (opcional)</label>
-<input id="categoryImage" type="url" placeholder="https://...">
+<label>Foto de la categoría (desde tu galería)</label>
+<input id="categoryImageFile" type="file" accept="image/*">
 <button type="submit">Guardar categoría</button>
 </form>
 <div id="categories"></div>
@@ -114,6 +114,18 @@ let categories = [];
 
 function msg(text){
   $("message").textContent=text;
+}
+
+async function uploadCategoryImage(file){
+  if(!file)return null;
+  if(!file.type.startsWith("image/"))throw new Error("Selecciona un archivo de imagen.");
+  if(file.size>8*1024*1024)throw new Error("La foto debe pesar menos de 8 MB.");
+  const extension=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+  const path="categories/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+extension;
+  const {error}=await db.storage.from("rpg-images").upload(path,file,{contentType:file.type,upsert:false});
+  if(error)throw error;
+  const {data}=db.storage.from("rpg-images").getPublicUrl(path);
+  return data.publicUrl;
 }
 
 function safe(value){
@@ -203,10 +215,13 @@ $("categoryForm").addEventListener("submit",async e=>{
   if(submitButton)submitButton.disabled=true;
   msg("Guardando categoría...");
   try{
+    const foto=$("categoryImageFile").files[0]||null;
+    msg(foto?"Subiendo foto y guardando categoría...":"Guardando categoría...");
+    const imageUrl=await uploadCategoryImage(foto);
     const {error}=await db.from("rpg_categories").insert({
       name:$("categoryName").value.trim(),
       description:$("categoryDescription").value.trim(),
-      image_url:$("categoryImage").value.trim()||null
+      image_url:imageUrl
     });
     if(error){
       console.error("Error al guardar categoría:",error);
