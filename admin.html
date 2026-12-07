@@ -682,10 +682,10 @@ $("passwordForm").addEventListener("submit",async e=>{
 
 $("refresh").onclick=loadAll;
 
-db.auth.onAuthStateChange(()=>{
-  setTimeout(checkAdmin,0);
-});
-
+// La sesión se comprueba una sola vez al abrir el panel.
+// El inicio de sesión ya llama a checkAdmin() desde el formulario.
+// Evitamos repetir loadAll() por INITIAL_SESSION/TOKEN_REFRESHED,
+// lo que podía provocar saltos y cambios bruscos de altura.
 checkAdmin();
 </script>
 </body>
