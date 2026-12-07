@@ -41,6 +41,19 @@ small{color:#b9d8fa}
 #login{max-width:430px;margin:55px auto;padding:22px}
 #message{color:#b9dcff;white-space:pre-wrap}
 hr{border-color:#31577f;margin:20px 0}
+
+.orders-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.orders-heading p{color:#b9cde5;margin-top:6px}
+.order-stats{grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0}
+.order-filter{width:100%;max-width:360px;margin:8px 0 18px;padding:12px;border:1px solid #54759a;border-radius:9px;background:#071c36;color:white;font-size:15px}
+.order-card{padding:17px;margin:14px 0;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:linear-gradient(135deg,rgba(23,62,105,.8),rgba(6,24,49,.95));overflow-wrap:anywhere}
+.order-card h3{margin-bottom:8px;color:#fff}
+.order-card p{margin:6px 0;color:#d4e4f7;line-height:1.45}
+.order-card .order-meta{color:#a9c7e8;font-size:12px;margin-bottom:10px}
+.order-card label{display:block;margin:14px 0 6px}
+.order-card select{width:100%;max-width:300px;padding:11px;border:1px solid #54759a;border-radius:8px;background:#071c36;color:#fff}
+.order-empty{text-align:center;padding:30px 15px;color:#b9cde5}
+@media(max-width:600px){.order-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.orders-heading{align-items:flex-start}}
 </style>
 </head>
 <body>
@@ -139,8 +152,27 @@ hr{border-color:#31577f;margin:20px 0}
 
 <section class="view" id="view-orders">
   <div class="panel">
-    <h2>Pedidos de clientes</h2>
-    <div class="notice"><b>Los pedidos todavía se confirman por WhatsApp.</b><br>Actualmente el catálogo envía los datos del comprador a tu WhatsApp, pero no guarda una copia en una base de datos. Para mostrar aquí el historial, estados y seguimiento de pedidos, tendremos que conectar el formulario de compra con una nueva tabla de pedidos. No hemos activado datos ficticios.</div>
+    <div class="orders-heading">
+      <div><h2>Gestión de pedidos</h2><p>Consulta las compras recibidas y actualiza su estado.</p></div>
+      <button type="button" class="secondary" id="refreshOrders">↻ Actualizar</button>
+    </div>
+    <div class="stats order-stats">
+      <div class="stat"><span>TODOS</span><strong id="ordersTotal">0</strong></div>
+      <div class="stat"><span>NUEVOS</span><strong id="ordersNew">0</strong></div>
+      <div class="stat"><span>EN PREPARACIÓN</span><strong id="ordersPreparing">0</strong></div>
+      <div class="stat"><span>ENTREGADOS</span><strong id="ordersDelivered">0</strong></div>
+    </div>
+    <label for="orderFilter">Filtrar pedidos</label>
+    <select id="orderFilter" class="order-filter">
+      <option value="Todos">Todos los pedidos</option>
+      <option value="Nuevo">Nuevos</option>
+      <option value="Confirmado">Confirmados</option>
+      <option value="En preparación">En preparación</option>
+      <option value="Enviado">Enviados</option>
+      <option value="Entregado">Entregados</option>
+      <option value="Cancelado">Cancelados</option>
+    </select>
+    <div id="ordersList"><div class="notice">Cargando pedidos...</div></div>
   </div>
 </section>
 
@@ -314,6 +346,7 @@ async function loadAll(){
   fillCategorySelect();
   await loadProducts();
   await loadSettings();
+  await loadOrders();
   msg("Datos actualizados correctamente.");
 }
 
@@ -499,6 +532,61 @@ window.deleteProduct=async id=>{
   if(error){msg(error.message);return;}
   await loadProducts();
 };
+
+const ORDER_STATUSES = ["Nuevo","Confirmado","En preparación","Enviado","Entregado","Cancelado"];
+
+function formatOrderDate(value){
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?"Fecha no disponible":date.toLocaleString("es-ES",{dateStyle:"medium",timeStyle:"short"});
+}
+
+async function loadOrders(){
+  const list=$("ordersList");
+  list.innerHTML='<div class="notice">Cargando pedidos...</div>';
+  const {data,error}=await db.from("rpg_orders").select("*").order("created_at",{ascending:false});
+  if(error){
+    list.innerHTML='<div class="notice">No se pudieron cargar los pedidos: '+safe(error.message)+'<br>Comprueba que hayas ejecutado el SQL de configuración de pedidos en Supabase.</div>';
+    return;
+  }
+  const orders=data||[];
+  $("ordersTotal").textContent=orders.length;
+  $("ordersNew").textContent=orders.filter(o=>o.status==="Nuevo").length;
+  $("ordersPreparing").textContent=orders.filter(o=>o.status==="En preparación").length;
+  $("ordersDelivered").textContent=orders.filter(o=>o.status==="Entregado").length;
+  const filter=$("orderFilter").value;
+  const visible=filter==="Todos"?orders:orders.filter(o=>o.status===filter);
+  if(!visible.length){
+    list.innerHTML='<div class="order-empty">No hay pedidos en esta categoría todavía.</div>';
+    return;
+  }
+  list.innerHTML=visible.map(o=>{
+    const customer=[o.customer_name,o.customer_last_name].filter(Boolean).join(" ");
+    const price=Number(o.product_price).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2});
+    return `<article class="order-card">
+      <div class="order-meta">Pedido #${safe(String(o.id).slice(0,8))} · ${safe(formatOrderDate(o.created_at))}</div>
+      <h3>${safe(o.product_name||"Producto")}</h3>
+      <p><b>Cliente:</b> ${safe(customer)}</p>
+      <p><b>Teléfono:</b> ${safe(o.customer_phone)}</p>
+      <p><b>Dirección:</b> ${safe(o.delivery_address)}</p>
+      <p><b>Pago:</b> ${safe(o.payment_method)}</p>
+      <p><b>Precio:</b> ${safe(price)}</p>
+      <label for="status-${safe(o.id)}">Estado del pedido</label>
+      <select id="status-${safe(o.id)}" onchange="updateOrderStatus('${safe(o.id)}',this.value)">
+        ${ORDER_STATUSES.map(s=>`<option value="${s}" ${o.status===s?"selected":""}>${s}</option>`).join("")}
+      </select>
+    </article>`;
+  }).join("");
+}
+
+window.updateOrderStatus=async(id,status)=>{
+  if(!ORDER_STATUSES.includes(status))return;
+  const {error}=await db.from("rpg_orders").update({status,updated_at:new Date().toISOString()}).eq("id",id);
+  if(error){alert("No se pudo actualizar el pedido: "+error.message);await loadOrders();return;}
+  await loadOrders();
+};
+
+$("refreshOrders").addEventListener("click",loadOrders);
+$("orderFilter").addEventListener("change",loadOrders);
 
 async function loadSettings(){
   const {data,error}=await db.from("rpg_settings")
