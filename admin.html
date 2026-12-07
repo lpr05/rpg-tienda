@@ -588,9 +588,10 @@ async function loadOrders(){
     const price=Number(o.product_price).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2});
     return `<article class="order-card">
       <div class="order-meta">Pedido #${safe(String(o.id).slice(0,8))} · ${safe(formatOrderDate(o.created_at))}</div>
-      <div style="display:flex;gap:13px;align-items:center;flex-wrap:wrap;margin:10px 0">
-        ${o.product_image_url?`<img src="${safe(o.product_image_url)}" alt="" style="width:88px;height:88px;object-fit:cover;border-radius:10px">`:""}
-        <div><h3 style="margin:0 0 5px">${safe(o.product_name||"Producto")}</h3><p style="margin:0"><b>Precio total:</b> ${safe(price)} CUP</p></div>
+      <div style="margin:10px 0">
+        <h3 style="margin:0 0 10px">🛒 Productos del pedido</h3>
+        ${Array.isArray(o.cart_items)&&o.cart_items.length?o.cart_items.map(item=>`<div style="display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #ffffff22">${item.image_url?`<img src="${safe(item.image_url)}" alt="" style="width:58px;height:58px;object-fit:cover;border-radius:8px">`:""}<div><b>${safe(item.product_name||"Producto")}</b><p style="margin:4px 0">Cantidad: ${safe(item.quantity)} × ${safe(Number(item.unit_price).toLocaleString("es-ES"))} CUP</p><small>Subtotal: ${safe(Number(item.subtotal||0).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2}))} CUP</small></div></div>`).join(""):`<p>${safe(o.product_name||"Producto")} · 1 unidad</p>`}
+        <p style="margin-top:12px"><b>Total del pedido:</b> ${safe(price)} CUP</p>
       </div>
       <p><b>Cliente:</b> ${safe(customer)}</p>
       <p><b>Teléfono:</b> ${safe(o.customer_phone)}</p>
