@@ -28,6 +28,9 @@ alter table public.rpg_orders
 alter table public.rpg_orders
   drop constraint if exists rpg_orders_status_check;
 
+-- Convertir el estado anterior "Enviado" al nuevo nombre "En camino".
+update public.rpg_orders set status = 'En camino' where status = 'Enviado';
+
 alter table public.rpg_orders
   add constraint rpg_orders_status_check
   check (status in (
