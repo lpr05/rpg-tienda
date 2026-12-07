@@ -321,18 +321,48 @@ window.deleteProduct=async id=>{
 
 async function loadSettings(){
   const {data,error}=await db.from("rpg_settings")
-    .select("*").eq("id",1).single();
-  if(!error && data)$("whatsapp").value=data.whatsapp_number||"";
+    .select("*").eq("id",1).maybeSingle();
+  if(error){
+    msg("No se pudo leer la configuración de WhatsApp: "+error.message);
+    return;
+  }
+  if(data) $("whatsapp").value=data.whatsapp_number||"";
 }
 
 $("settingsForm").addEventListener("submit",async e=>{
   e.preventDefault();
-  const {error}=await db.from("rpg_settings")
-    .update({
-      whatsapp_number:$("whatsapp").value.trim(),
-      updated_at:new Date().toISOString()
-    }).eq("id",1);
-  msg(error?error.message:"WhatsApp guardado correctamente.");
+  const button=e.submitter;
+  const number=$("whatsapp").value.replace(/\D/g,"");
+  if(!number){
+    msg("Escribe el número de WhatsApp con código de país.");
+    return;
+  }
+  if(button) button.disabled=true;
+  msg("Guardando número de WhatsApp...");
+  try{
+    const {data:existing,error:readError}=await db.from("rpg_settings")
+      .select("id").eq("id",1).maybeSingle();
+    if(readError) throw readError;
+
+    let result;
+    if(existing){
+      result=await db.from("rpg_settings")
+        .update({whatsapp_number:number,updated_at:new Date().toISOString()})
+        .eq("id",1);
+    }else{
+      result=await db.from("rpg_settings")
+        .insert({id:1,whatsapp_number:number,updated_at:new Date().toISOString()});
+    }
+    if(result.error) throw result.error;
+
+    $("whatsapp").value=number;
+    msg("¡WhatsApp guardado correctamente! Número: +"+number);
+  }catch(error){
+    console.error("Error al guardar WhatsApp:",error);
+    msg("No se pudo guardar WhatsApp: "+(error.message||String(error)));
+  }finally{
+    if(button) button.disabled=false;
+  }
 });
 
 $("refresh").onclick=loadAll;
