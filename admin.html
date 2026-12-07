@@ -1,0 +1,318 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RPG | Administración</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#061832;color:white;font-family:Arial,sans-serif}
+header{padding:22px;text-align:center;background:#102f59;border-bottom:1px solid #31577f}
+header h1{font-size:36px;letter-spacing:5px;margin:0;text-shadow:3px 3px #5279a5}
+header p{color:#b9d8fa;font-size:12px;letter-spacing:3px}
+main{max-width:850px;margin:auto;padding:20px}
+.panel{background:#10294b;padding:20px;border-radius:15px;margin-bottom:18px;border:1px solid #244b77}
+h2{font-size:20px;margin-top:0}
+input,textarea,select{width:100%;padding:13px;margin:7px 0 14px;border-radius:8px;border:1px solid #54759a;background:#071c36;color:white;font-size:15px}
+button{border:0;border-radius:8px;padding:12px 17px;background:#b9dcff;color:#082448;font-weight:bold;cursor:pointer;margin:4px}
+button.secondary{background:#31577f;color:white}
+button.danger{background:#a83d48;color:white}
+.item{background:#071c36;padding:13px;border-radius:9px;margin:10px 0;overflow-wrap:anywhere}
+.item img{width:75px;height:75px;object-fit:cover;border-radius:8px;float:right}
+small{color:#b9d8fa}
+#app{display:none}
+#login{max-width:430px;margin:55px auto;padding:22px}
+#message{color:#b9dcff;white-space:pre-wrap}
+hr{border-color:#31577f;margin:20px 0}
+</style>
+</head>
+<body>
+
+<header>
+<h1>RPG</h1>
+<p>PANEL ADMINISTRATIVO</p>
+</header>
+
+<main>
+<section id="login" class="panel">
+<h2>Acceso privado</h2>
+<p>Inicia sesión para administrar tu tienda.</p>
+<form id="loginForm">
+<label>Correo electrónico</label>
+<input id="email" type="email" required autocomplete="username">
+<label>Contraseña</label>
+<input id="password" type="password" required autocomplete="current-password">
+<button type="submit">ENTRAR</button>
+</form>
+<p id="loginMessage"></p>
+</section>
+
+<section id="app">
+<div class="panel">
+<h2>Bienvenida a RPG ADMIN</h2>
+<p>Desde aquí puedes gestionar tu catálogo.</p>
+<button class="secondary" id="refresh">Actualizar datos</button>
+<button class="danger" id="logout">Cerrar sesión</button>
+<p id="message"></p>
+</div>
+
+<div class="panel">
+<h2>1. Crear categoría</h2>
+<form id="categoryForm">
+<label>Nombre de la categoría</label>
+<input id="categoryName" required placeholder="Ej. Bebidas">
+<label>Descripción</label>
+<textarea id="categoryDescription" placeholder="Descripción opcional"></textarea>
+<label>Enlace de imagen (opcional)</label>
+<input id="categoryImage" type="url" placeholder="https://...">
+<button type="submit">Guardar categoría</button>
+</form>
+<div id="categories"></div>
+</div>
+
+<div class="panel">
+<h2>2. Añadir producto</h2>
+<form id="productForm">
+<label>Nombre del producto</label>
+<input id="productName" required>
+<label>Categoría</label>
+<select id="productCategory" required>
+<option value="">Selecciona una categoría</option>
+</select>
+<label>Descripción</label>
+<textarea id="productDescription"></textarea>
+<label>Precio</label>
+<input id="productPrice" type="number" min="0" step="0.01" required>
+<label>Enlace de fotografía</label>
+<input id="productImage" type="url" placeholder="https://...">
+<button type="submit">Guardar producto</button>
+</form>
+<div id="products"></div>
+</div>
+
+<div class="panel">
+<h2>3. WhatsApp de pedidos</h2>
+<form id="settingsForm">
+<label>Número de WhatsApp con código de país</label>
+<input id="whatsapp" placeholder="Ej. 535XXXXXXXX" required>
+<button type="submit">Guardar WhatsApp</button>
+</form>
+</div>
+</section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://hjyvankqjewcamevpxgo.supabase.co";
+const SUPABASE_KEY = "sb_publishable_0KlcQw7BjvocAb2yXe6NWQ_L6Qutfwf";
+
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+let categories = [];
+
+function msg(text){
+  $("message").textContent=text;
+}
+
+function safe(value){
+  return String(value ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+async function checkAdmin(){
+  const {data:{user}}=await db.auth.getUser();
+  if(!user){
+    $("login").style.display="block";
+    $("app").style.display="none";
+    return;
+  }
+
+  const {data,error}=await db
+    .from("rpg_admins")
+    .select("user_id")
+    .eq("user_id",user.id)
+    .maybeSingle();
+
+  if(error || !data){
+    await db.auth.signOut();
+    $("loginMessage").textContent="Esta cuenta no tiene permisos de administración.";
+    return;
+  }
+
+  $("login").style.display="none";
+  $("app").style.display="block";
+  await loadAll();
+}
+
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  $("loginMessage").textContent="Comprobando acceso...";
+  const {error}=await db.auth.signInWithPassword({
+    email:$("email").value.trim(),
+    password:$("password").value
+  });
+  if(error){
+    $("loginMessage").textContent="No se pudo iniciar sesión: "+error.message;
+    return;
+  }
+  await checkAdmin();
+});
+
+$("logout").onclick=async()=>{
+  await db.auth.signOut();
+  location.reload();
+};
+
+async function loadAll(){
+  msg("Cargando catálogo...");
+  const {data,error}=await db.from("rpg_categories")
+    .select("*").order("sort_order");
+  if(error){msg(error.message);return;}
+  categories=data||[];
+  renderCategories();
+  fillCategorySelect();
+  await loadProducts();
+  await loadSettings();
+  msg("Datos actualizados correctamente.");
+}
+
+function renderCategories(){
+  $("categories").innerHTML="<hr><h3>Categorías existentes</h3>"+
+  (categories.length?categories.map(c=>`
+    <div class="item">
+      <b>${safe(c.name)}</b><br>
+      <small>${c.active?"Activa":"Oculta"}</small><br>
+      <button class="secondary" onclick="editCategory('${c.id}')">Editar</button>
+      <button class="danger" onclick="deleteCategory('${c.id}')">Eliminar</button>
+    </div>`).join(""):"<p>Aún no hay categorías.</p>");
+}
+
+function fillCategorySelect(){
+  $("productCategory").innerHTML='<option value="">Selecciona una categoría</option>'+
+  categories.filter(c=>c.active).map(c=>
+    `<option value="${c.id}">${safe(c.name)}</option>`).join("");
+}
+
+$("categoryForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const {error}=await db.from("rpg_categories").insert({
+    name:$("categoryName").value.trim(),
+    description:$("categoryDescription").value.trim(),
+    image_url:$("categoryImage").value.trim()||null
+  });
+  if(error){msg(error.message);return;}
+  e.target.reset();
+  msg("Categoría creada.");
+  await loadAll();
+});
+
+window.editCategory=async id=>{
+  const c=categories.find(x=>x.id===id);
+  const name=prompt("Nuevo nombre:",c.name);
+  if(name===null)return;
+  const description=prompt("Descripción:",c.description||"");
+  if(description===null)return;
+  const {error}=await db.from("rpg_categories")
+    .update({name:name.trim(),description}).eq("id",id);
+  if(error){msg(error.message);return;}
+  await loadAll();
+};
+
+window.deleteCategory=async id=>{
+  if(!confirm("¿Eliminar esta categoría?"))return;
+  const {error}=await db.from("rpg_categories").delete().eq("id",id);
+  if(error){msg(error.message);return;}
+  await loadAll();
+};
+
+$("productForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const {error}=await db.from("rpg_products").insert({
+    name:$("productName").value.trim(),
+    category_id:$("productCategory").value,
+    description:$("productDescription").value.trim(),
+    price:Number($("productPrice").value),
+    image_url:$("productImage").value.trim()||null
+  });
+  if(error){msg(error.message);return;}
+  e.target.reset();
+  msg("Producto creado.");
+  await loadProducts();
+});
+
+async function loadProducts(){
+  const {data,error}=await db.from("rpg_products")
+    .select("*").order("created_at",{ascending:false});
+  if(error){msg(error.message);return;}
+  $("products").innerHTML="<hr><h3>Productos existentes</h3>"+
+  (data.length?data.map(p=>`
+    <div class="item">
+      ${p.image_url?`<img src="${safe(p.image_url)}" alt="">`:""}
+      <b>${safe(p.name)}</b><br>
+      <small>Precio: ${safe(p.price)}</small><br>
+      <button class="secondary" onclick="editProduct('${p.id}')">Editar</button>
+      <button class="danger" onclick="deleteProduct('${p.id}')">Eliminar</button>
+      <div style="clear:both"></div>
+    </div>`).join(""):"<p>Aún no hay productos.</p>");
+}
+
+window.editProduct=async id=>{
+  const {data,error}=await db.from("rpg_products")
+    .select("*").eq("id",id).single();
+  if(error){msg(error.message);return;}
+  const name=prompt("Nombre:",data.name);
+  if(name===null)return;
+  const price=prompt("Precio:",data.price);
+  if(price===null)return;
+  const description=prompt("Descripción:",data.description||"");
+  if(description===null)return;
+  const image=prompt("Enlace de imagen:",data.image_url||"");
+  if(image===null)return;
+  const {error:updateError}=await db.from("rpg_products")
+    .update({
+      name:name.trim(),
+      price:Number(price),
+      description,
+      image_url:image.trim()||null
+    }).eq("id",id);
+  if(updateError){msg(updateError.message);return;}
+  await loadProducts();
+};
+
+window.deleteProduct=async id=>{
+  if(!confirm("¿Eliminar este producto?"))return;
+  const {error}=await db.from("rpg_products").delete().eq("id",id);
+  if(error){msg(error.message);return;}
+  await loadProducts();
+};
+
+async function loadSettings(){
+  const {data,error}=await db.from("rpg_settings")
+    .select("*").eq("id",1).single();
+  if(!error && data)$("whatsapp").value=data.whatsapp_number||"";
+}
+
+$("settingsForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const {error}=await db.from("rpg_settings")
+    .update({
+      whatsapp_number:$("whatsapp").value.trim(),
+      updated_at:new Date().toISOString()
+    }).eq("id",1);
+  msg(error?error.message:"WhatsApp guardado correctamente.");
+});
+
+$("refresh").onclick=loadAll;
+
+db.auth.onAuthStateChange(()=>{
+  setTimeout(checkAdmin,0);
+});
+
+checkAdmin();
+</script>
+</body>
+</html>
+  
