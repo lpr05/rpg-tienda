@@ -199,15 +199,29 @@ function fillCategorySelect(){
 
 $("categoryForm").addEventListener("submit",async e=>{
   e.preventDefault();
-  const {error}=await db.from("rpg_categories").insert({
-    name:$("categoryName").value.trim(),
-    description:$("categoryDescription").value.trim(),
-    image_url:$("categoryImage").value.trim()||null
-  });
-  if(error){msg(error.message);return;}
-  e.target.reset();
-  msg("Categoría creada.");
-  await loadAll();
+  const submitButton=e.submitter;
+  if(submitButton)submitButton.disabled=true;
+  msg("Guardando categoría...");
+  try{
+    const {error}=await db.from("rpg_categories").insert({
+      name:$("categoryName").value.trim(),
+      description:$("categoryDescription").value.trim(),
+      image_url:$("categoryImage").value.trim()||null
+    });
+    if(error){
+      console.error("Error al guardar categoría:",error);
+      msg("No se pudo guardar la categoría: "+error.message);
+      return;
+    }
+    e.target.reset();
+    msg("Categoría guardada. Actualizando catálogo...");
+    await loadAll();
+  }catch(error){
+    console.error("Error inesperado al guardar categoría:",error);
+    msg("Error inesperado: "+(error.message||String(error)));
+  }finally{
+    if(submitButton)submitButton.disabled=false;
+  }
 });
 
 window.editCategory=async id=>{
