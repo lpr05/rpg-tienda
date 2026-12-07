@@ -814,7 +814,7 @@ document.getElementById("formularioPedido").addEventListener("submit", async eve
     const telefono = String(datos.get("telefono") || "").trim();
     const direccion = String(datos.get("direccion") || "").trim();
     const precio = Number(productoSeleccionado.price);
-    const { data: pedidoGuardado, error: errorPedido } = await db
+    const { error: errorPedido } = await db
       .from("rpg_orders")
       .insert({
         customer_name: nombre,
@@ -827,9 +827,7 @@ document.getElementById("formularioPedido").addEventListener("submit", async eve
         product_price: precio,
         product_image_url: productoSeleccionado.image_url || null,
         status: "Nuevo"
-      })
-      .select("id")
-      .single();
+      });
 
     if (errorPedido) throw errorPedido;
 
@@ -839,7 +837,7 @@ document.getElementById("formularioPedido").addEventListener("submit", async eve
     });
     const mensaje = [
       "🛍️ NUEVO PEDIDO - RPG",
-      "🧾 Pedido: " + pedidoGuardado.id,
+      "🧾 Pedido registrado en RPG",
       "",
       "👤 Cliente: " + nombre + " " + apellidos,
       "📞 Teléfono: " + telefono,
