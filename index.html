@@ -321,6 +321,7 @@ body {
 .producto-categoria:last-child { margin-bottom: 0; }
 .producto-nombre {
   width: 100%;
+  min-width: 0;
   padding: 16px;
   border: 0;
   background: linear-gradient(100deg,#123d72,#0b2b56);
@@ -331,10 +332,22 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   cursor: pointer;
 }
-.producto-nombre span { transition: transform .25s; }
-.producto-nombre.abierto span { transform: rotate(180deg); }
+.producto-titulo-texto {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-height: 1.35;
+}
+.producto-flecha {
+  flex: 0 0 auto;
+  transition: transform .25s;
+}
+.producto-nombre.abierto .producto-flecha { transform: rotate(180deg); }
 .producto-detalle { display: none; padding: 14px; }
 .producto-detalle.visible { display: block; animation: entrar .25s ease; }
 .producto-detalle img {
@@ -348,13 +361,101 @@ body {
 .boton-pedido {
   display: inline-block;
   margin-top: 12px;
-  padding: 11px 16px;
+  padding: 12px 18px;
+  border: 0;
   border-radius: 22px;
   background: #c4e0ff;
   color: #09264c;
   text-decoration: none;
   font-weight: bold;
+  cursor: pointer;
 }
+#pedidoModal {
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:9999;
+  padding:18px;
+  background:rgba(0,8,24,.82);
+  overflow-y:auto;
+}
+#pedidoModal.visible { display:flex; align-items:flex-start; justify-content:center; }
+.formulario-pedido {
+  width:100%;
+  max-width:520px;
+  margin:auto;
+  padding:22px;
+  border:1px solid #4773a4;
+  border-radius:18px;
+  background:linear-gradient(180deg,#12345f,#061832);
+  box-shadow:0 15px 45px rgba(0,0,0,.45);
+}
+.formulario-pedido h2 { margin:0 35px 8px 0; font-size:23px; }
+.formulario-pedido .ayuda { color:#c1d7f0; font-size:13px; line-height:1.5; margin-bottom:16px; }
+.cerrar-pedido {
+  float:right;
+  border:0;
+  border-radius:50%;
+  width:36px;
+  height:36px;
+  background:#31577f;
+  color:white;
+  font-size:22px;
+  cursor:pointer;
+}
+.resumen-producto {
+  display:flex;
+  gap:12px;
+  align-items:center;
+  padding:10px;
+  margin:14px 0;
+  border-radius:12px;
+  background:rgba(255,255,255,.09);
+}
+.resumen-producto img {
+  width:86px;
+  height:86px;
+  object-fit:cover;
+  border-radius:9px;
+}
+.resumen-producto strong { display:block; overflow-wrap:anywhere; line-height:1.35; }
+.resumen-producto small { display:block; color:#c4ddf7; margin-top:7px; }
+.formulario-pedido label { display:block; margin:13px 0 6px; font-size:14px; font-weight:bold; }
+.formulario-pedido input, .formulario-pedido textarea, .formulario-pedido select {
+  display:block;
+  width:100%;
+  padding:13px;
+  border:1px solid #54759a;
+  border-radius:9px;
+  background:#071c36;
+  color:white;
+  font-size:16px;
+}
+.formulario-pedido textarea { min-height:75px; resize:vertical; }
+.opciones-pago { display:flex; gap:10px; flex-wrap:wrap; }
+.opcion-pago {
+  flex:1;
+  min-width:130px;
+  padding:12px;
+  border:1px solid #54759a;
+  border-radius:10px;
+  background:#071c36;
+  color:white;
+}
+.opcion-pago input { width:auto; display:inline-block; margin:0 7px 0 0; }
+.confirmar-pedido {
+  width:100%;
+  margin-top:18px;
+  padding:15px;
+  border:0;
+  border-radius:25px;
+  background:#c4e0ff;
+  color:#09264c;
+  font-size:15px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
 
 footer {
   text-align: center;
@@ -421,6 +522,34 @@ footer {
 
 </section>
 
+<div id="pedidoModal" role="dialog" aria-modal="true" aria-labelledby="tituloFormulario">
+  <form class="formulario-pedido" id="formularioPedido">
+    <button class="cerrar-pedido" type="button" id="cerrarPedido" aria-label="Cerrar">×</button>
+    <h2 id="tituloFormulario">Completa tu pedido</h2>
+    <p class="ayuda">Déjanos tus datos para preparar tu pedido. Al confirmar, enviaremos la información a RPG por WhatsApp.</p>
+    <div class="resumen-producto">
+      <img id="fotoResumenPedido" alt="Foto del producto" style="display:none">
+      <div>
+        <strong id="nombreResumenPedido"></strong>
+        <small id="precioResumenPedido"></small>
+      </div>
+    </div>
+    <label for="clienteNombre">Nombre</label>
+    <input id="clienteNombre" name="nombre" autocomplete="given-name" required maxlength="70" placeholder="Tu nombre">
+    <label for="clienteApellido">Apellidos</label>
+    <input id="clienteApellido" name="apellidos" autocomplete="family-name" required maxlength="100" placeholder="Tus apellidos">
+    <label for="clienteTelefono">Teléfono de contacto</label>
+    <input id="clienteTelefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel" required maxlength="30" placeholder="Número donde podemos contactarte">
+    <label for="clienteDireccion">Dirección de entrega</label>
+    <textarea id="clienteDireccion" name="direccion" autocomplete="street-address" required maxlength="300" placeholder="Calle, número, entre calles, municipio..."></textarea>
+    <label>Tipo de pago</label>
+    <div class="opciones-pago">
+      <label class="opcion-pago"><input type="radio" name="pago" value="Efectivo" required> Efectivo</label>
+      <label class="opcion-pago"><input type="radio" name="pago" value="Transferencia" required> Transferencia</label>
+    </div>
+    <button class="confirmar-pedido" type="submit">CONFIRMAR PEDIDO POR WHATSAPP</button>
+  </form>
+</div>
 
 <script>
 const SUPABASE_URL = "https://hjyvankqjewcamevpxgo.supabase.co";
@@ -428,6 +557,33 @@ const SUPABASE_KEY = "sb_publishable_0KlcQw7BjvocAb2yXe6NWQ_L6Qutfwf";
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let numeroWhatsApp = "";
+let productoSeleccionado = null;
+
+function abrirFormularioPedido(producto) {
+  productoSeleccionado = producto;
+  document.getElementById("nombreResumenPedido").textContent = producto.name;
+  document.getElementById("precioResumenPedido").textContent =
+    "Precio: " + Number(producto.price).toLocaleString("es-ES", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  const foto = document.getElementById("fotoResumenPedido");
+  if (producto.image_url) {
+    foto.src = producto.image_url;
+    foto.style.display = "block";
+  } else {
+    foto.removeAttribute("src");
+    foto.style.display = "none";
+  }
+  document.getElementById("pedidoModal").classList.add("visible");
+  document.body.style.overflow = "hidden";
+  document.getElementById("clienteNombre").focus();
+}
+
+function cerrarFormularioPedido() {
+  document.getElementById("pedidoModal").classList.remove("visible");
+  document.body.style.overflow = "";
+}
 
 function comenzar() {
   const inicio = document.getElementById("inicio");
@@ -539,9 +695,13 @@ async function cargarCatalogo() {
       const botonNombre = document.createElement("button");
       botonNombre.type = "button";
       botonNombre.className = "producto-nombre";
-      botonNombre.textContent = producto.name;
+      const textoNombre = document.createElement("span");
+      textoNombre.className = "producto-titulo-texto";
+      textoNombre.textContent = producto.name;
       const flecha = document.createElement("span");
+      flecha.className = "producto-flecha";
       flecha.textContent = "⌄";
+      botonNombre.appendChild(textoNombre);
       botonNombre.appendChild(flecha);
 
       const detalle = document.createElement("div");
@@ -571,21 +731,11 @@ async function cargarCatalogo() {
       precio.style.fontWeight = "bold";
       detalle.appendChild(precio);
 
-      const pedido = document.createElement("a");
+      const pedido = document.createElement("button");
+      pedido.type = "button";
       pedido.className = "boton-pedido";
-      pedido.textContent = "PEDIR POR WHATSAPP";
-      const textoPedido = "Hola, quiero pedir: " + producto.name;
-      const enlaceWhatsApp = "https://api.whatsapp.com/send?phone=" + numeroWhatsApp +
-        "&text=" + encodeURIComponent(textoPedido);
-      pedido.href = numeroWhatsApp ? enlaceWhatsApp : "#";
-      pedido.target = "_blank";
-      pedido.rel = "noopener noreferrer";
-      pedido.addEventListener("click", event => {
-        if (!numeroWhatsApp) {
-          event.preventDefault();
-          alert("No se pudo cargar el número de WhatsApp. Recarga el catálogo e inténtalo de nuevo.");
-        }
-      });
+      pedido.textContent = "COMPRAR";
+      pedido.addEventListener("click", () => abrirFormularioPedido(producto));
       detalle.appendChild(pedido);
 
       botonNombre.addEventListener("click", () => {
@@ -611,6 +761,50 @@ async function cargarCatalogo() {
     lista.appendChild(bloque);
   });
 }
+
+document.getElementById("cerrarPedido").addEventListener("click", cerrarFormularioPedido);
+document.getElementById("pedidoModal").addEventListener("click", event => {
+  if (event.target.id === "pedidoModal") cerrarFormularioPedido();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") cerrarFormularioPedido();
+});
+
+document.getElementById("formularioPedido").addEventListener("submit", event => {
+  event.preventDefault();
+  if (!productoSeleccionado) {
+    alert("Selecciona primero un producto.");
+    return;
+  }
+  if (!numeroWhatsApp) {
+    alert("No se pudo cargar el número de WhatsApp de RPG. Recarga la página e inténtalo de nuevo.");
+    return;
+  }
+
+  const datos = new FormData(event.currentTarget);
+  const pago = datos.get("pago");
+  const precioTexto = Number(productoSeleccionado.price).toLocaleString("es-ES", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+  const mensaje = [
+    "🛍️ NUEVO PEDIDO - RPG",
+    "",
+    "👤 Cliente: " + String(datos.get("nombre")).trim() + " " + String(datos.get("apellidos")).trim(),
+    "📞 Teléfono: " + String(datos.get("telefono")).trim(),
+    "📍 Dirección de entrega: " + String(datos.get("direccion")).trim(),
+    "",
+    "📦 Producto: " + productoSeleccionado.name,
+    "💰 Precio: " + precioTexto,
+    "💳 Tipo de pago: " + pago,
+    "",
+    "Quedo pendiente de la confirmación de mi pedido."
+  ].join("\n");
+
+  const enlace = "https://api.whatsapp.com/send?phone=" + numeroWhatsApp +
+    "&text=" + encodeURIComponent(mensaje);
+  window.location.href = enlace;
+});
 
 </script>
 
