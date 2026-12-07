@@ -138,9 +138,10 @@ async function checkAdmin(){
 
   if(error || !data){
   $("loginMessage").textContent =
-    "Error: " + (error ? error.message : "No se encontró el usuario administrador.")
-    + " ID: " + user.id;
+    "ERROR: " + (error ? error.message : "No se encontró el usuario administrador.")
+    + " | ID: " + user.id;
   return;
+  }
   }
   }
 
