@@ -151,6 +151,57 @@ body {
   margin-top: 6px;
 }
 
+.rpg-carrusel {
+  position:relative;
+  margin:18px 20px 0;
+  padding:20px 14px 16px;
+  overflow:hidden;
+  text-align:center;
+  border:1px solid rgba(177,218,255,.38);
+  border-radius:17px;
+  background:linear-gradient(115deg,#0b2d59,#164d83 48%,#09264e);
+  box-shadow:0 8px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.12);
+}
+.rpg-carrusel::before,.rpg-carrusel::after {
+  content:"";
+  position:absolute;
+  width:110px;
+  height:110px;
+  border:1px solid rgba(255,255,255,.10);
+  border-radius:50%;
+  pointer-events:none;
+}
+.rpg-carrusel::before { left:-58px;top:-62px; }
+.rpg-carrusel::after { right:-58px;bottom:-70px; }
+.carrusel-etiqueta {
+  position:relative;
+  color:#b9dcff;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:3px;
+  margin-bottom:10px;
+}
+.carrusel-frase {
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  min-height:35px;
+  color:#fff;
+  font-size:clamp(17px,4.8vw,23px);
+  font-weight:900;
+  letter-spacing:1.3px;
+  text-shadow:0 2px 0 #315d8b,0 0 15px rgba(164,215,255,.35);
+  transition:opacity .35s ease,transform .35s ease;
+}
+.carrusel-frase.cambiando { opacity:0;transform:translateY(8px); }
+.carrusel-icono { color:#d5ebff;font-size:15px;text-shadow:0 0 12px #8bc7ff; }
+.carrusel-puntos { position:relative;display:flex;justify-content:center;gap:6px;margin-top:12px; }
+.carrusel-puntos i { width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.35);transition:all .25s; }
+.carrusel-puntos i.activo { width:18px;border-radius:5px;background:#d5ebff;box-shadow:0 0 8px rgba(190,225,255,.7); }
+@media(min-width:700px) { .rpg-carrusel { max-width:810px;margin:20px auto 0; } }
+
 .contenido {
   padding: 30px 20px;
   max-width: 850px;
@@ -498,6 +549,16 @@ footer {
     <div class="eslogan">CALIDAD GARANTIZADA</div>
   </header>
 
+  <section class="rpg-carrusel" aria-label="Productos que ofrecemos">
+    <div class="carrusel-etiqueta">ENCUENTRA LO QUE NECESITAS</div>
+    <div class="carrusel-frase" id="fraseCarrusel" aria-live="polite">
+      <span class="carrusel-icono">✦</span>
+      <span id="textoCarrusel">PRODUCTOS DE ASEO</span>
+      <span class="carrusel-icono">✦</span>
+    </div>
+    <div class="carrusel-puntos" aria-hidden="true"><i class="activo"></i><i></i><i></i><i></i></div>
+  </section>
+
   <main class="contenido">
 
     <h1 class="titulo">Nuestro catálogo</h1>
@@ -614,6 +675,32 @@ function comenzar() {
     cargarCatalogo();
   }, 650);
 }
+
+const frasesCarrusel = [
+  "PRODUCTOS DE ASEO",
+  "PRODUCTOS DE MERCADO",
+  "SAZONES",
+  "ELECTRODOMÉSTICOS"
+];
+let indiceCarrusel = 0;
+let temporizadorCarrusel = null;
+function iniciarCarruselRpg() {
+  if (temporizadorCarrusel) return;
+  temporizadorCarrusel = setInterval(() => {
+    const frase = document.getElementById("fraseCarrusel");
+    const texto = document.getElementById("textoCarrusel");
+    const puntos = document.querySelectorAll(".carrusel-puntos i");
+    if (!frase || !texto) return;
+    frase.classList.add("cambiando");
+    setTimeout(() => {
+      indiceCarrusel = (indiceCarrusel + 1) % frasesCarrusel.length;
+      texto.textContent = frasesCarrusel[indiceCarrusel];
+      puntos.forEach((punto, i) => punto.classList.toggle("activo", i === indiceCarrusel));
+      frase.classList.remove("cambiando");
+    }, 350);
+  }, 2600);
+}
+iniciarCarruselRpg();
 
 function mostrarCategorias(boton) {
   const lista = document.getElementById("listaCategorias");
