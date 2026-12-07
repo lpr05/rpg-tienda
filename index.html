@@ -262,13 +262,29 @@ body {
   font-size: 14px;
   line-height: 1.5;
 }
+.grupo-categoria {
+  margin: 0 0 20px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(255,255,255,.045);
+}
+.encabezado-categoria {
+  padding: 14px 16px;
+  background: linear-gradient(100deg,#164a82,#0b2b56);
+  color: white;
+  font-size: 20px;
+  font-weight: 800;
+}
+.productos-categoria { padding: 12px; }
 .producto-categoria {
-  margin: 0 12px 12px;
+  margin: 0 0 10px;
   border-radius: 10px;
   overflow: hidden;
   background: rgba(255,255,255,.07);
-  border: 1px solid rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,.16);
 }
+.producto-categoria:last-child { margin-bottom: 0; }
 .producto-nombre {
   width: 100%;
   padding: 16px;
@@ -411,6 +427,8 @@ async function cargarCatalogo() {
     numeroWhatsApp = "";
   } else {
     numeroWhatsApp = String(settingsRes.data?.whatsapp_number || "").replace(/\D/g, "");
+    // Si se guardó el número cubano local de 8 dígitos, añadir automáticamente +53.
+    if (numeroWhatsApp.length === 8) numeroWhatsApp = "53" + numeroWhatsApp;
   }
   if (prodRes.error) {
     console.error("No se pudieron cargar los productos:", prodRes.error);
@@ -433,8 +451,14 @@ async function cargarCatalogo() {
   lista.innerHTML = "";
 
   categorias.forEach(categoria => {
-    const bloque = document.createElement("div");
-    bloque.className = "tarjeta-categoria" + (categoria.image_url ? "" : " sin-foto");
+    const bloque = document.createElement("section");
+    bloque.className = "grupo-categoria";
+    const encabezado = document.createElement("div");
+    encabezado.className = "encabezado-categoria";
+    encabezado.textContent = "📂 " + categoria.name;
+    bloque.appendChild(encabezado);
+    const portada = document.createElement("div");
+    portada.className = "tarjeta-categoria" + (categoria.image_url ? "" : " sin-foto");
 
     if (categoria.image_url) {
       const img = document.createElement("img");
@@ -445,28 +469,26 @@ async function cargarCatalogo() {
         img.remove();
         bloque.classList.add("sin-foto");
       };
-      bloque.appendChild(img);
+      portada.appendChild(img);
     }
-
-    const titulo = document.createElement("h3");
-    titulo.className = "nombre-categoria";
-    titulo.textContent = categoria.name;
-    bloque.appendChild(titulo);
 
     if (categoria.description) {
       const desc = document.createElement("p");
       desc.className = "descripcion-categoria";
       desc.textContent = categoria.description;
-      bloque.appendChild(desc);
+      portada.appendChild(desc);
     }
+    if (categoria.image_url) bloque.appendChild(portada);
 
-    const listaProductos = productos.filter(p => p.category_id === categoria.id);
+    const zonaProductos = document.createElement("div");
+    zonaProductos.className = "productos-categoria";
+    const listaProductos = productos.filter(p => String(p.category_id) === String(categoria.id));
 
     if (!listaProductos.length) {
       const vacio = document.createElement("p");
       vacio.className = "descripcion-categoria";
       vacio.textContent = "Próximamente añadiremos productos a esta categoría.";
-      bloque.appendChild(vacio);
+      zonaProductos.appendChild(vacio);
     }
 
     listaProductos.forEach(producto => {
@@ -512,9 +534,9 @@ async function cargarCatalogo() {
       pedido.className = "boton-pedido";
       pedido.textContent = "PEDIR POR WHATSAPP";
       const textoPedido = "Hola, quiero pedir: " + producto.name;
-      const enlaceWhatsApp = "https://wa.me/" + numeroWhatsApp +
-        "?text=" + encodeURIComponent(textoPedido);
-      pedido.href = numeroWhatsApp ? enlaceWhatsApp : "https://wa.me/";
+      const enlaceWhatsApp = "https://api.whatsapp.com/send?phone=" + numeroWhatsApp +
+        "&text=" + encodeURIComponent(textoPedido);
+      pedido.href = numeroWhatsApp ? enlaceWhatsApp : "#";
       pedido.target = "_blank";
       pedido.rel = "noopener noreferrer";
       pedido.addEventListener("click", event => {
@@ -534,9 +556,10 @@ async function cargarCatalogo() {
 
       tarjeta.appendChild(botonNombre);
       tarjeta.appendChild(detalle);
-      bloque.appendChild(tarjeta);
+      zonaProductos.appendChild(tarjeta);
     });
 
+    bloque.appendChild(zonaProductos);
     lista.appendChild(bloque);
   });
 }
