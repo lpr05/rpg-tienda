@@ -550,8 +550,16 @@ footer {
     <input id="clienteApellido" name="apellidos" autocomplete="family-name" required maxlength="100" placeholder="Tus apellidos">
     <label for="clienteTelefono">Teléfono de contacto</label>
     <input id="clienteTelefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel" required maxlength="30" placeholder="Número donde podemos contactarte">
-    <label for="clienteDireccion">Dirección de entrega</label>
-    <textarea id="clienteDireccion" name="direccion" autocomplete="street-address" required maxlength="300" placeholder="Calle, número, entre calles, municipio..."></textarea>
+    <label>¿Cómo deseas recibir tu compra?</label>
+    <div class="opciones-pago">
+      <label class="opcion-pago"><input type="radio" name="entrega" value="Domicilio" required> Domicilio</label>
+      <label class="opcion-pago"><input type="radio" name="entrega" value="Recogida en tienda" required> Recogida en tienda</label>
+    </div>
+    <div id="avisoEntrega" class="ayuda" style="display:none;padding:12px;border-radius:10px;background:rgba(32,105,170,.16);margin:10px 0"></div>
+    <div id="bloqueDireccion" style="display:none">
+      <label for="clienteDireccion">Dirección de entrega</label>
+      <textarea id="clienteDireccion" name="direccion" autocomplete="street-address" maxlength="300" placeholder="Calle, número, entre calles, municipio..."></textarea>
+    </div>
     <label>Tipo de pago</label>
     <div class="opciones-pago">
       <label class="opcion-pago"><input type="radio" name="pago" value="Efectivo" required> Efectivo</label>
@@ -782,6 +790,33 @@ document.addEventListener("click", event => {
   if (botonComprar.productoRpg) abrirFormularioPedido(botonComprar.productoRpg);
 }, true);
 
+function actualizarTipoEntrega(){
+  const tipo=document.querySelector('input[name="entrega"]:checked')?.value || "";
+  const aviso=document.getElementById("avisoEntrega");
+  const bloque=document.getElementById("bloqueDireccion");
+  const direccion=document.getElementById("clienteDireccion");
+  if(tipo==="Domicilio"){
+    aviso.textContent="Al recibir el pedido el comercial le asignara costo a la mensajería";
+    aviso.style.display="block";
+    bloque.style.display="block";
+    direccion.required=true;
+  }else if(tipo==="Recogida en tienda"){
+    aviso.textContent="Al recibir el pedido el comercial le dejara saber dónde puede recoger su compra";
+    aviso.style.display="block";
+    bloque.style.display="none";
+    direccion.required=false;
+    direccion.value="";
+  }else{
+    aviso.textContent="";
+    aviso.style.display="none";
+    bloque.style.display="none";
+    direccion.required=false;
+  }
+}
+document.querySelectorAll('input[name="entrega"]').forEach(input=>{
+  input.addEventListener("change",actualizarTipoEntrega);
+});
+
 document.getElementById("cerrarPedido").addEventListener("click", cerrarFormularioPedido);
 document.getElementById("pedidoModal").addEventListener("click", event => {
   if (event.target.id === "pedidoModal") cerrarFormularioPedido();
@@ -809,10 +844,14 @@ document.getElementById("formularioPedido").addEventListener("submit", async eve
   try {
     const datos = new FormData(formulario);
     const pago = String(datos.get("pago") || "");
+    const entrega = String(datos.get("entrega") || "");
     const nombre = String(datos.get("nombre") || "").trim();
     const apellidos = String(datos.get("apellidos") || "").trim();
     const telefono = String(datos.get("telefono") || "").trim();
     const direccion = String(datos.get("direccion") || "").trim();
+    const avisoEntrega = entrega === "Domicilio"
+      ? "Al recibir el pedido el comercial le asignara costo a la mensajería"
+      : "Al recibir el pedido el comercial le dejara saber dónde puede recoger su compra";
     const precio = Number(productoSeleccionado.price);
     const { error: errorPedido } = await db
       .from("rpg_orders")
@@ -822,6 +861,7 @@ document.getElementById("formularioPedido").addEventListener("submit", async eve
         customer_phone: telefono,
         delivery_address: direccion,
         payment_method: pago,
+        delivery_method: entrega,
         product_name: productoSeleccionado.name,
         product_price: precio,
         product_image_url: productoSeleccionado.image_url || null,
@@ -840,7 +880,9 @@ document.getElementById("formularioPedido").addEventListener("submit", async eve
       "",
       "👤 Cliente: " + nombre + " " + apellidos,
       "📞 Teléfono: " + telefono,
-      "📍 Dirección de entrega: " + direccion,
+      "🚚 Modalidad de entrega: " + entrega,
+      ...(entrega === "Domicilio" ? ["📍 Dirección de entrega: " + direccion] : []),
+      "ℹ️ " + avisoEntrega,
       "",
       "📦 Producto: " + productoSeleccionado.name,
       "💰 Precio: " + precioTexto,
