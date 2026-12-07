@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
 <html lang="es">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -281,23 +282,159 @@ footer {
 
 </section>
 
+
 <script>
+const SUPABASE_URL = "https://hjyvankqjewcamevpxgo.supabase.co";
+const SUPABASE_KEY = "sb_publishable_0KlcQw7BjvocAb2yXe6NWQ_L6Qutfwf";
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let numeroWhatsApp = "";
+
 function comenzar() {
   const inicio = document.getElementById("inicio");
-
   inicio.classList.add("saliendo");
-
   setTimeout(() => {
     inicio.style.display = "none";
-
-    const catalogo = document.getElementById("catalogo");
-    catalogo.style.display = "block";
-
+    document.getElementById("catalogo").style.display = "block";
     window.scrollTo(0, 0);
+    cargarCatalogo();
   }, 650);
 }
 
 function mostrarCategorias(boton) {
+  const lista = document.getElementById("listaCategorias");
+  lista.classList.toggle("visible");
+  boton.classList.toggle("abierta");
+}
+
+async function cargarCatalogo() {
+  const lista = document.getElementById("listaCategorias");
+  lista.innerHTML = '<div class="vacio">Cargando categorías...</div>';
+
+  const [catRes, prodRes, settingsRes] = await Promise.all([
+    db.from("rpg_categories").select("*").eq("active", true).order("sort_order"),
+    db.from("rpg_products").select("*").eq("active", true).order("sort_order"),
+    db.from("rpg_settings").select("whatsapp_number").eq("id", 1).maybeSingle()
+  ]);
+
+  if (settingsRes.data) {
+    numeroWhatsApp = settingsRes.data.whatsapp_number || "";
+  }
+
+  if (catRes.error) {
+    lista.innerHTML = '<div class="vacio">No pudimos cargar las categorías. Intenta nuevamente.</div>';
+    console.error(catRes.error);
+    return;
+  }
+
+  const categorias = catRes.data || [];
+  const productos = prodRes.data || [];
+
+  if (!categorias.length) {
+    lista.innerHTML = '<div class="vacio">Próximamente encontrarás aquí nuestras categorías y productos.</div>';
+    return;
+  }
+
+  lista.innerHTML = "";
+
+  categorias.forEach(categoria => {
+    const bloque = document.createElement("div");
+    bloque.style.marginBottom = "18px";
+    bloque.style.padding = "14px";
+    bloque.style.borderRadius = "12px";
+    bloque.style.background = "rgba(255,255,255,.06)";
+
+    const titulo = document.createElement("h3");
+    titulo.textContent = categoria.name;
+    titulo.style.color = "white";
+    bloque.appendChild(titulo);
+
+    if (categoria.description) {
+      const desc = document.createElement("p");
+      desc.textContent = categoria.description;
+      bloque.appendChild(desc);
+    }
+
+    if (categoria.image_url) {
+      const img = document.createElement("img");
+      img.src = categoria.image_url;
+      img.alt = categoria.name;
+      img.style.width = "100%";
+      img.style.maxHeight = "180px";
+      img.style.objectFit = "cover";
+      img.style.borderRadius = "10px";
+      bloque.appendChild(img);
+    }
+
+    const listaProductos = productos.filter(p => p.category_id === categoria.id);
+
+    if (!listaProductos.length) {
+      const vacio = document.createElement("p");
+      vacio.textContent = "Próximamente añadiremos productos a esta categoría.";
+      bloque.appendChild(vacio);
+    }
+
+    listaProductos.forEach(producto => {
+      const tarjeta = document.createElement("div");
+      tarjeta.style.padding = "12px 0";
+      tarjeta.style.borderTop = "1px solid rgba(255,255,255,.13)";
+
+      if (producto.image_url) {
+        const foto = document.createElement("img");
+        foto.src = producto.image_url;
+        foto.alt = producto.name;
+        foto.style.width = "100%";
+        foto.style.maxHeight = "220px";
+        foto.style.objectFit = "cover";
+        foto.style.borderRadius = "10px";
+        tarjeta.appendChild(foto);
+      }
+
+      const nombre = document.createElement("h4");
+      nombre.textContent = producto.name;
+      tarjeta.appendChild(nombre);
+
+      if (producto.description) {
+        const detalle = document.createElement("p");
+        detalle.textContent = producto.description;
+        tarjeta.appendChild(detalle);
+      }
+
+      const precio = document.createElement("p");
+      precio.textContent = Number(producto.price).toLocaleString("es-ES", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      precio.style.fontWeight = "bold";
+      tarjeta.appendChild(precio);
+
+      const pedido = document.createElement("a");
+      pedido.textContent = numeroWhatsApp ? "PEDIR POR WHATSAPP" : "WhatsApp no configurado";
+      pedido.href = numeroWhatsApp
+        ? "https://wa.me/" + numeroWhatsApp.replace(/\D/g, "") +
+          "?text=" + encodeURIComponent("Hola, quiero pedir: " + producto.name)
+        : "#";
+      pedido.target = "_blank";
+      pedido.rel = "noopener";
+      pedido.style.display = "inline-block";
+      pedido.style.padding = "10px 15px";
+      pedido.style.borderRadius = "20px";
+      pedido.style.background = "#c4e0ff";
+      pedido.style.color = "#09264c";
+      pedido.style.textDecoration = "none";
+      pedido.style.fontWeight = "bold";
+      tarjeta.appendChild(pedido);
+
+      bloque.appendChild(tarjeta);
+    });
+
+    lista.appendChild(bloque);
+  });
+}
+
+document.addEventListener("DOMContentLoaded", cargarCatalogo);
+</script>
+  {
   const lista = document.getElementById("listaCategorias");
 
   lista.classList.toggle("visible");
