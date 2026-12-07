@@ -98,6 +98,7 @@ hr{border-color:#31577f;margin:20px 0}
 <label>Número de WhatsApp con código de país</label>
 <input id="whatsapp" placeholder="Ej. 535XXXXXXXX" required>
 <button type="submit">Guardar WhatsApp</button>
+<p id="whatsappMessage" style="color:#b9dcff;white-space:pre-wrap;margin-top:10px"></p>
 </form>
 </div>
 </section>
@@ -357,9 +358,11 @@ $("settingsForm").addEventListener("submit",async e=>{
 
     $("whatsapp").value=number;
     msg("¡WhatsApp guardado correctamente! Número: +"+number);
+    $("whatsappMessage").textContent="¡Número guardado correctamente! +"+number;
   }catch(error){
     console.error("Error al guardar WhatsApp:",error);
     msg("No se pudo guardar WhatsApp: "+(error.message||String(error)));
+    $("whatsappMessage").textContent="ERROR: "+(error.message||String(error));
   }finally{
     if(button) button.disabled=false;
   }
