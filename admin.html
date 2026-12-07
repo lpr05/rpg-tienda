@@ -90,8 +90,8 @@ hr{border-color:#31577f;margin:20px 0}
 </div>
 
 <nav class="navbar" aria-label="Secciones administrativas">
-  <button class="nav-btn active" data-view="home">⌂ Inicio</button>
-  <button class="nav-btn" data-view="categories">▦ Categorías</button>
+  <button type="button" class="nav-btn active" data-view="home">⌂ Inicio</button>
+  <button type="button" class="nav-btn" data-view="categories">▦ Categorías</button>
   <button class="nav-btn" data-view="products">□ Productos</button>
   <button class="nav-btn" data-view="orders">🛍 Pedidos</button>
   <button class="nav-btn" data-view="inventory">▤ Inventario</button>
@@ -232,9 +232,10 @@ let categories = [];
 let productsData = [];
 
 function showView(name){
-  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));
+  const target=document.getElementById("view-"+name);
+  if(!target)return;
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v===target));
   document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
-  window.scrollTo({top:0,behavior:"smooth"});
 }
 document.querySelectorAll(".nav-btn").forEach(button=>{
   button.addEventListener("click",()=>showView(button.dataset.view));
