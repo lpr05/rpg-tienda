@@ -10,7 +10,6 @@ create table if not exists public.rpg_orders (
   customer_phone text not null,
   delivery_address text not null,
   payment_method text not null check (payment_method in ('Efectivo','Transferencia')),
-  product_id uuid,
   product_name text not null,
   product_price numeric(12,2) not null check (product_price >= 0),
   product_image_url text,
