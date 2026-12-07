@@ -790,7 +790,7 @@ document.addEventListener("keydown", event => {
   if (event.key === "Escape") cerrarFormularioPedido();
 });
 
-document.getElementById("formularioPedido").addEventListener("submit", event => {
+document.getElementById("formularioPedido").addEventListener("submit", async event => {
   event.preventDefault();
   if (!productoSeleccionado) {
     alert("Selecciona primero un producto.");
@@ -801,29 +801,66 @@ document.getElementById("formularioPedido").addEventListener("submit", event => 
     return;
   }
 
-  const datos = new FormData(event.currentTarget);
-  const pago = datos.get("pago");
-  const precioTexto = Number(productoSeleccionado.price).toLocaleString("es-ES", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
-  const mensaje = [
-    "🛍️ NUEVO PEDIDO - RPG",
-    "",
-    "👤 Cliente: " + String(datos.get("nombre")).trim() + " " + String(datos.get("apellidos")).trim(),
-    "📞 Teléfono: " + String(datos.get("telefono")).trim(),
-    "📍 Dirección de entrega: " + String(datos.get("direccion")).trim(),
-    "",
-    "📦 Producto: " + productoSeleccionado.name,
-    "💰 Precio: " + precioTexto,
-    "💳 Tipo de pago: " + pago,
-    "",
-    "Quedo pendiente de la confirmación de mi pedido."
-  ].join("\n");
+  const formulario = event.currentTarget;
+  const boton = formulario.querySelector(".confirmar-pedido");
+  if (boton.disabled) return;
+  boton.disabled = true;
+  boton.textContent = "REGISTRANDO PEDIDO...";
+  try {
+    const datos = new FormData(formulario);
+    const pago = String(datos.get("pago") || "");
+    const nombre = String(datos.get("nombre") || "").trim();
+    const apellidos = String(datos.get("apellidos") || "").trim();
+    const telefono = String(datos.get("telefono") || "").trim();
+    const direccion = String(datos.get("direccion") || "").trim();
+    const precio = Number(productoSeleccionado.price);
+    const { data: pedidoGuardado, error: errorPedido } = await db
+      .from("rpg_orders")
+      .insert({
+        customer_name: nombre,
+        customer_last_name: apellidos,
+        customer_phone: telefono,
+        delivery_address: direccion,
+        payment_method: pago,
+        product_id: productoSeleccionado.id,
+        product_name: productoSeleccionado.name,
+        product_price: precio,
+        product_image_url: productoSeleccionado.image_url || null,
+        status: "Nuevo"
+      })
+      .select("id")
+      .single();
 
-  const enlace = "https://api.whatsapp.com/send?phone=" + numeroWhatsApp +
-    "&text=" + encodeURIComponent(mensaje);
-  window.location.href = enlace;
+    if (errorPedido) throw errorPedido;
+
+    const precioTexto = precio.toLocaleString("es-ES", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+    const mensaje = [
+      "🛍️ NUEVO PEDIDO - RPG",
+      "🧾 Pedido: " + pedidoGuardado.id,
+      "",
+      "👤 Cliente: " + nombre + " " + apellidos,
+      "📞 Teléfono: " + telefono,
+      "📍 Dirección de entrega: " + direccion,
+      "",
+      "📦 Producto: " + productoSeleccionado.name,
+      "💰 Precio: " + precioTexto,
+      "💳 Tipo de pago: " + pago,
+      "",
+      "Pedido registrado en la tienda RPG."
+    ].join("\n");
+
+    const enlace = "https://api.whatsapp.com/send?phone=" + numeroWhatsApp +
+      "&text=" + encodeURIComponent(mensaje);
+    window.location.href = enlace;
+  } catch (error) {
+    console.error("No se pudo registrar el pedido:", error);
+    alert("No pudimos guardar tu pedido en RPG. No se ha enviado a WhatsApp. Inténtalo otra vez o contacta directamente con la tienda.");
+    boton.disabled = false;
+    boton.textContent = "CONFIRMAR PEDIDO POR WHATSAPP";
+  }
 });
 
 </script>
