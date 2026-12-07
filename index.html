@@ -603,6 +603,7 @@ footer {
       <div>
         <strong id="nombreResumenPedido"></strong>
         <small id="precioResumenPedido"></small>
+        <small id="precioResumenUSD" style="display:block;color:#b9dcff;margin-top:5px"></small>
       </div>
     </div>
 
@@ -627,6 +628,14 @@ footer {
       <label class="opcion-pago"><input type="radio" name="pago" value="Efectivo" required> Efectivo</label>
       <label class="opcion-pago"><input type="radio" name="pago" value="Transferencia" required> Transferencia</label>
     </div>
+    <div id="bloqueMoneda" style="display:none;margin-top:12px">
+      <label>¿En qué moneda deseas pagar en efectivo?</label>
+      <div class="opciones-pago">
+        <label class="opcion-pago"><input type="radio" name="moneda" value="CUP"> CUP</label>
+        <label class="opcion-pago"><input type="radio" name="moneda" value="USD"> USD</label>
+      </div>
+      <p id="avisoMoneda" class="ayuda" style="margin-top:8px"></p>
+    </div>
     <button class="confirmar-pedido" type="submit">CONFIRMAR PEDIDO POR WHATSAPP</button>
   </form>
 </div>
@@ -638,6 +647,7 @@ const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let numeroWhatsApp = "";
 let productoSeleccionado = null;
+let tasaCambioUSD = 0;
 
 function abrirFormularioPedido(producto) {
   productoSeleccionado = producto;
@@ -646,7 +656,10 @@ function abrirFormularioPedido(producto) {
     "Precio: " + Number(producto.price).toLocaleString("es-ES", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
-    });
+    }) + " CUP";
+  actualizarResumenMoneda();
+  document.querySelectorAll('input[name="pago"],input[name="moneda"]').forEach(input=>input.checked=false);
+  actualizarOpcionesMoneda();
   const foto = document.getElementById("fotoResumenPedido");
   if (producto.image_url) {
     foto.src = producto.image_url;
@@ -715,7 +728,7 @@ async function cargarCatalogo() {
   const [catRes, prodRes, settingsRes] = await Promise.all([
     db.from("rpg_categories").select("*").eq("active", true).order("sort_order"),
     db.from("rpg_products").select("*").eq("active", true).order("sort_order"),
-    db.from("rpg_settings").select("whatsapp_number").eq("id", 1).maybeSingle()
+    db.from("rpg_settings").select("whatsapp_number,usd_exchange_rate").eq("id", 1).maybeSingle()
   ]);
 
   if (settingsRes.error) {
@@ -723,6 +736,7 @@ async function cargarCatalogo() {
     numeroWhatsApp = "";
   } else {
     numeroWhatsApp = String(settingsRes.data?.whatsapp_number || "").replace(/\D/g, "");
+    tasaCambioUSD = Number(settingsRes.data?.usd_exchange_rate || 0);
     // Si se guardó el número cubano local de 8 dígitos, añadir automáticamente +53.
     if (numeroWhatsApp.length === 8) numeroWhatsApp = "53" + numeroWhatsApp;
   }
@@ -878,6 +892,31 @@ document.addEventListener("click", event => {
   if (botonComprar.productoRpg) abrirFormularioPedido(botonComprar.productoRpg);
 }, true);
 
+function formatoDinero(valor){return Number(valor).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function actualizarResumenMoneda(){
+  const resumen=document.getElementById("precioResumenUSD");
+  if(!productoSeleccionado||!resumen)return;
+  resumen.textContent=tasaCambioUSD>0?"Equivalente: "+formatoDinero(Number(productoSeleccionado.price)/tasaCambioUSD)+" USD":"La tasa USD todavía no está configurada.";
+}
+function actualizarOpcionesMoneda(){
+  const pago=document.querySelector('input[name="pago"]:checked')?.value||"";
+  const bloque=document.getElementById("bloqueMoneda");
+  const radios=[...document.querySelectorAll('input[name="moneda"]')];
+  const aviso=document.getElementById("avisoMoneda");
+  const activa=pago==="Efectivo";
+  bloque.style.display=activa?"block":"none";
+  radios.forEach(r=>{r.required=activa;if(!activa)r.checked=false;});
+  if(!activa){aviso.textContent="";return;}
+  const moneda=document.querySelector('input[name="moneda"]:checked')?.value||"";
+  if(moneda==="USD"&&tasaCambioUSD>0&&productoSeleccionado){
+    aviso.textContent="Total a pagar: "+formatoDinero(Number(productoSeleccionado.price)/tasaCambioUSD)+" USD (tasa: 1 USD = "+formatoDinero(tasaCambioUSD)+" CUP).";
+  }else if(moneda==="USD"){aviso.textContent="La tienda todavía no ha configurado una tasa de cambio USD.";}
+  else if(moneda==="CUP"){aviso.textContent="Total a pagar: "+formatoDinero(Number(productoSeleccionado.price))+" CUP.";}
+  else{aviso.textContent="Selecciona CUP o USD.";}
+}
+document.querySelectorAll('input[name="pago"]').forEach(input=>input.addEventListener("change",actualizarOpcionesMoneda));
+document.querySelectorAll('input[name="moneda"]').forEach(input=>input.addEventListener("change",actualizarOpcionesMoneda));
+
 function actualizarTipoEntrega(){
   const tipo=document.querySelector('input[name="entrega"]:checked')?.value || "";
   const aviso=document.getElementById("avisoEntrega");
@@ -932,6 +971,7 @@ document.getElementById("formularioPedido").addEventListener("submit", async eve
   try {
     const datos = new FormData(formulario);
     const pago = String(datos.get("pago") || "");
+    const moneda = pago==="Efectivo" ? String(datos.get("moneda") || "") : null;
     const entrega = String(datos.get("entrega") || "");
     const nombre = String(datos.get("nombre") || "").trim();
     const apellidos = String(datos.get("apellidos") || "").trim();
@@ -941,6 +981,9 @@ document.getElementById("formularioPedido").addEventListener("submit", async eve
       ? "Al recibir el pedido el comercial le asignara costo a la mensajería"
       : "Al recibir el pedido el comercial le dejara saber dónde puede recoger su compra";
     const precio = Number(productoSeleccionado.price);
+    if(pago==="Efectivo"&&!["CUP","USD"].includes(moneda)) throw new Error("Selecciona CUP o USD para pagar en efectivo.");
+    if(pago==="Efectivo"&&moneda==="USD"&&(!Number.isFinite(tasaCambioUSD)||tasaCambioUSD<=0)) throw new Error("La tienda todavía no ha configurado la tasa de cambio USD.");
+    const importeUSD=moneda==="USD"?Number((precio/tasaCambioUSD).toFixed(2)):null;
     const { error: errorPedido } = await db
       .from("rpg_orders")
       .insert({
@@ -949,6 +992,9 @@ document.getElementById("formularioPedido").addEventListener("submit", async eve
         customer_phone: telefono,
         delivery_address: direccion,
         payment_method: pago,
+        payment_currency: moneda,
+        exchange_rate: moneda==="USD"?tasaCambioUSD:null,
+        amount_usd: importeUSD,
         delivery_method: entrega,
         product_name: productoSeleccionado.name,
         product_price: precio,
@@ -973,8 +1019,10 @@ document.getElementById("formularioPedido").addEventListener("submit", async eve
       "ℹ️ " + avisoEntrega,
       "",
       "📦 Producto: " + productoSeleccionado.name,
-      "💰 Precio: " + precioTexto,
+      "💰 Precio base: " + precioTexto + " CUP",
       "💳 Tipo de pago: " + pago,
+      ...(moneda?[ "💵 Moneda de pago: " + moneda ]:[]),
+      ...(moneda==="USD"?["💲 Total en USD: "+formatoDinero(importeUSD)+" USD","📊 Tasa aplicada: 1 USD = "+formatoDinero(tasaCambioUSD)+" CUP"]:[]),
       "",
       "Pedido registrado en la tienda RPG."
     ].join("\n");
