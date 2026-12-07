@@ -1,0 +1,309 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#061b42">
+<title>RPG | Calidad Garantizada</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #061b42;
+  color: white;
+  overflow-x: hidden;
+}
+
+#inicio {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 25px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at center, #164a85 0%, #092b59 45%, #04132f 100%);
+  transition: opacity .7s, transform .7s;
+}
+
+#inicio::before {
+  content: "";
+  position: absolute;
+  width: 350px;
+  height: 350px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 50%;
+  box-shadow: 0 0 70px rgba(40,150,255,.25);
+}
+
+.logo {
+  position: relative;
+  font-size: clamp(75px, 20vw, 125px);
+  font-weight: 1000;
+  letter-spacing: 5px;
+  color: white;
+  text-shadow:
+    2px 2px 0 #9db8d8,
+    4px 4px 0 #5279a5,
+    7px 7px 0 #18375d,
+    0 12px 30px rgba(0,0,0,.7);
+  animation: aparecer 1.2s ease;
+}
+
+.logo::after {
+  content: "CALIDAD GARANTIZADA";
+  display: block;
+  font-size: 13px;
+  letter-spacing: 7px;
+  margin-top: 15px;
+  color: #d7eaff;
+  text-shadow: none;
+}
+
+.comida {
+  position: absolute;
+  font-size: 35px;
+  animation: flotar 4s ease-in-out infinite;
+}
+
+.c1 { top: 17%; left: 12%; }
+.c2 { top: 23%; right: 12%; animation-delay: 1s; }
+.c3 { bottom: 23%; left: 14%; animation-delay: 2s; }
+.c4 { bottom: 17%; right: 13%; animation-delay: .5s; }
+
+@keyframes flotar {
+  0%,100% { transform: translateY(0) rotate(-8deg); }
+  50% { transform: translateY(-15px) rotate(8deg); }
+}
+
+@keyframes aparecer {
+  from { opacity: 0; transform: scale(.7); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.boton {
+  position: relative;
+  margin-top: 65px;
+  padding: 17px 48px;
+  border: 1px solid #b9dcff;
+  border-radius: 40px;
+  background: linear-gradient(135deg,#ffffff,#9bc9ff);
+  color: #08244a;
+  font-size: 16px;
+  font-weight: bold;
+  letter-spacing: 3px;
+  box-shadow: 0 0 25px rgba(100,180,255,.4);
+  cursor: pointer;
+  transition: .3s;
+}
+
+.boton:active {
+  transform: scale(.94);
+}
+
+#inicio.saliendo {
+  opacity: 0;
+  transform: scale(1.15);
+  pointer-events: none;
+}
+
+#catalogo {
+  display: none;
+  min-height: 100vh;
+  background: linear-gradient(180deg,#082653,#04132e);
+  animation: entrar .8s ease;
+}
+
+@keyframes entrar {
+  from { opacity: 0; transform: translateY(35px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.cabecera {
+  padding: 25px 20px;
+  text-align: center;
+  background: linear-gradient(135deg,#123d72,#071a3b);
+  border-bottom: 1px solid rgba(255,255,255,.15);
+}
+
+.mini-logo {
+  font-size: 43px;
+  font-weight: 1000;
+  letter-spacing: 5px;
+  text-shadow: 3px 3px 0 #416a9b;
+}
+
+.eslogan {
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: #bcdcff;
+  margin-top: 6px;
+}
+
+.contenido {
+  padding: 30px 20px;
+  max-width: 850px;
+  margin: auto;
+}
+
+.titulo {
+  font-size: 25px;
+  margin-bottom: 10px;
+}
+
+.descripcion {
+  color: #b7cce6;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 25px;
+}
+
+.panel-categorias {
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.categoria-titulo {
+  width: 100%;
+  background: linear-gradient(100deg,#164a82,#0b2b56);
+  color: white;
+  border: none;
+  padding: 20px;
+  text-align: left;
+  font-size: 17px;
+  font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.categoria-titulo span {
+  transition: transform .3s;
+}
+
+.categoria-titulo.abierta span {
+  transform: rotate(180deg);
+}
+
+.lista-categorias {
+  display: none;
+  padding: 18px;
+  color: #d5e6fa;
+}
+
+.lista-categorias.visible {
+  display: block;
+  animation: entrar .3s ease;
+}
+
+.vacio {
+  text-align: center;
+  padding: 35px 15px;
+  color: #b7cce6;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+footer {
+  text-align: center;
+  padding: 30px 15px;
+  color: #8da9cc;
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<section id="inicio">
+  <div class="comida c1">🍔</div>
+  <div class="comida c2">🍕</div>
+  <div class="comida c3">🍟</div>
+  <div class="comida c4">🌮</div>
+
+  <div class="logo">RPG</div>
+
+  <button class="boton" onclick="comenzar()">
+    COMENZAR
+  </button>
+</section>
+
+<section id="catalogo">
+
+  <header class="cabecera">
+    <div class="mini-logo">RPG</div>
+    <div class="eslogan">CALIDAD GARANTIZADA</div>
+  </header>
+
+  <main class="contenido">
+
+    <h1 class="titulo">Nuestro catálogo</h1>
+
+    <p class="descripcion">
+      Descubre nuestros productos y encuentra lo que buscas.
+      Calidad y atención en un solo lugar.
+    </p>
+
+    <div class="panel-categorias">
+
+      <button class="categoria-titulo"
+        onclick="mostrarCategorias(this)">
+        <span>📦 CATEGORÍAS</span>
+        <span>⌄</span>
+      </button>
+
+      <div class="lista-categorias" id="listaCategorias">
+        <div class="vacio">
+          Próximamente encontrarás aquí
+          nuestras categorías y productos.
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <footer>
+    RPG © 2026 · Calidad garantizada
+  </footer>
+
+</section>
+
+<script>
+function comenzar() {
+  const inicio = document.getElementById("inicio");
+
+  inicio.classList.add("saliendo");
+
+  setTimeout(() => {
+    inicio.style.display = "none";
+
+    const catalogo = document.getElementById("catalogo");
+    catalogo.style.display = "block";
+
+    window.scrollTo(0, 0);
+  }, 650);
+}
+
+function mostrarCategorias(boton) {
+  const lista = document.getElementById("listaCategorias");
+
+  lista.classList.toggle("visible");
+  boton.classList.toggle("abierta");
+}
+</script>
+
+</body>
+</html>
