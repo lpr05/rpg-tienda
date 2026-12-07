@@ -12,9 +12,24 @@ body{margin:0;background:#061832;color:white;font-family:Arial,sans-serif}
 header{padding:22px;text-align:center;background:#102f59;border-bottom:1px solid #31577f}
 header h1{font-size:36px;letter-spacing:5px;margin:0;text-shadow:3px 3px #5279a5}
 header p{color:#b9d8fa;font-size:12px;letter-spacing:3px}
-main{max-width:850px;margin:auto;padding:20px}
-.panel{background:#10294b;padding:20px;border-radius:15px;margin-bottom:18px;border:1px solid #244b77}
-h2{font-size:20px;margin-top:0}
+main{max-width:1250px;margin:auto;padding:22px}
+.panel{background:#10294b;padding:22px;border-radius:16px;margin-bottom:18px;border:1px solid #244b77;box-shadow:0 10px 28px #020d1d55}
+h2{font-size:21px;margin-top:0}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.top-actions{display:flex;gap:7px;flex-wrap:wrap}
+.navbar{display:flex;gap:9px;overflow-x:auto;padding:10px 2px 16px;margin-bottom:14px;scrollbar-width:thin}
+.nav-btn{flex:0 0 auto;background:#102f59;color:#c9e2ff;border:1px solid #31577f;padding:12px 16px;border-radius:11px;margin:0;white-space:nowrap}
+.nav-btn.active{background:#b9dcff;color:#082448;box-shadow:0 5px 15px #0004}
+.view{display:none}.view.active{display:block}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:16px 0}
+.stat{background:#071c36;border:1px solid #31577f;padding:18px;border-radius:13px}
+.stat strong{display:block;font-size:30px;color:#b9dcff;margin-top:8px}
+.stat span{font-size:12px;color:#b9d8fa}
+.notice{background:#0a2140;border:1px solid #31577f;padding:16px;border-radius:12px;color:#c9e2ff;line-height:1.55}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
+.gallery-card{background:#071c36;padding:9px;border-radius:11px;overflow:hidden}
+.gallery-card img{width:100%;height:125px;object-fit:cover;border-radius:8px}
+@media(max-width:650px){main{padding:12px}.panel{padding:16px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat strong{font-size:25px}header{padding:17px}header h1{font-size:31px}}
 input,textarea,select{width:100%;padding:13px;margin:7px 0 14px;border-radius:8px;border:1px solid #54759a;background:#071c36;color:white;font-size:15px}
 button{border:0;border-radius:8px;padding:12px 17px;background:#b9dcff;color:#082448;font-weight:bold;cursor:pointer;margin:4px}
 button.secondary{background:#31577f;color:white}
@@ -51,70 +66,126 @@ hr{border-color:#31577f;margin:20px 0}
 
 <section id="app">
 <div class="panel">
-<h2>Bienvenida a RPG ADMIN</h2>
-<p>Desde aquí puedes gestionar tu catálogo.</p>
-<button class="secondary" id="refresh">Actualizar datos</button>
-<button class="danger" id="logout">Cerrar sesión</button>
-<p id="message"></p>
+  <div class="topbar">
+    <div><h2 style="margin-bottom:5px">Centro de control RPG</h2><small>Administra tu tienda desde un solo lugar.</small></div>
+    <div class="top-actions">
+      <button class="secondary" id="refresh">↻ Actualizar</button>
+      <button class="danger" id="logout">Cerrar sesión</button>
+    </div>
+  </div>
+  <p id="message"></p>
 </div>
 
-<div class="panel">
-<h2>1. Crear categoría</h2>
-<form id="categoryForm">
-<label>Nombre de la categoría</label>
-<input id="categoryName" required placeholder="Ej. Bebidas">
-<label>Descripción</label>
-<textarea id="categoryDescription" placeholder="Descripción opcional"></textarea>
-<label>Foto de la categoría (desde tu galería)</label>
-<input id="categoryImageFile" type="file" accept="image/*">
-<button type="submit">Guardar categoría</button>
-</form>
-<div id="categories"></div>
-</div>
+<nav class="navbar" aria-label="Secciones administrativas">
+  <button class="nav-btn active" data-view="home">⌂ Inicio</button>
+  <button class="nav-btn" data-view="categories">▦ Categorías</button>
+  <button class="nav-btn" data-view="products">□ Productos</button>
+  <button class="nav-btn" data-view="orders">🛍 Pedidos</button>
+  <button class="nav-btn" data-view="inventory">▤ Inventario</button>
+  <button class="nav-btn" data-view="images">▧ Imágenes</button>
+  <button class="nav-btn" data-view="settings">⚙ Mi tienda</button>
+  <button class="nav-btn" data-view="security">♙ Seguridad</button>
+</nav>
 
-<div class="panel">
-<h2>2. Añadir producto</h2>
-<form id="productForm">
-<label>Nombre del producto</label>
-<input id="productName" required>
-<label>Categoría</label>
-<select id="productCategory" required>
-<option value="">Selecciona una categoría</option>
-</select>
-<label>Descripción</label>
-<textarea id="productDescription"></textarea>
-<label>Precio</label>
-<input id="productPrice" type="number" min="0" step="0.01" required>
-<label>Foto del producto (desde tu galería)</label>
-<input id="productImageFile" type="file" accept="image/*">
-<button id="saveProductButton" type="submit">Guardar producto</button>
-<p id="productMessage" style="color:#b9dcff;white-space:pre-wrap;margin-top:10px"></p>
-</form>
-<div id="products"></div>
-</div>
+<section class="view active" id="view-home">
+  <div class="panel">
+    <h2>Resumen de tu tienda</h2>
+    <p>Este es el estado actual de tu catálogo RPG.</p>
+    <div class="stats">
+      <div class="stat"><span>CATEGORÍAS</span><strong id="categoryCount">—</strong></div>
+      <div class="stat"><span>PRODUCTOS</span><strong id="productCount">—</strong></div>
+      <div class="stat"><span>FOTOS</span><strong id="imageCount">—</strong></div>
+    </div>
+    <div class="notice">Consejo: mantén las fotografías claras y los precios actualizados para que tus clientes puedan comprar con facilidad.</div>
+  </div>
+</section>
 
-<div class="panel">
-<h2>3. WhatsApp de pedidos</h2>
-<form id="settingsForm">
-<label>Número de WhatsApp con código de país</label>
-<input id="whatsapp" placeholder="Ej. 535XXXXXXXX" required>
-<button id="saveWhatsappButton" type="submit">Guardar WhatsApp</button>
-<p id="whatsappMessage" style="color:#b9dcff;white-space:pre-wrap;margin-top:10px"></p>
-</form>
-</div>
+<section class="view" id="view-categories">
+  <div class="panel">
+    <h2>Administrar categorías</h2>
+    <form id="categoryForm">
+      <label>Nombre de la categoría</label>
+      <input id="categoryName" required placeholder="Ej. Bebidas">
+      <label>Descripción</label>
+      <textarea id="categoryDescription" placeholder="Descripción opcional"></textarea>
+      <label>Foto de la categoría (desde tu galería)</label>
+      <input id="categoryImageFile" type="file" accept="image/*">
+      <button type="submit">Guardar categoría</button>
+    </form>
+    <div id="categories"></div>
+  </div>
+</section>
 
-<div class="panel">
-<h2>4. Cambiar contraseña</h2>
-<p>Actualiza la contraseña de acceso a este panel privado.</p>
-<form id="passwordForm">
-<label>Nueva contraseña</label>
-<input id="newPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="Mínimo 8 caracteres">
-<label>Repetir nueva contraseña</label>
-<input id="confirmPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="Escribe la contraseña otra vez">
-<button id="changePasswordButton" type="submit">Cambiar contraseña</button>
-<p id="passwordMessage" style="color:#b9dcff;white-space:pre-wrap;margin-top:10px"></p>
-</form>
-</div>
+<section class="view" id="view-products">
+  <div class="panel">
+    <h2>Administrar productos</h2>
+    <form id="productForm">
+      <label>Nombre del producto</label>
+      <input id="productName" required>
+      <label>Categoría</label>
+      <select id="productCategory" required><option value="">Selecciona una categoría</option></select>
+      <label>Descripción</label>
+      <textarea id="productDescription"></textarea>
+      <label>Precio</label>
+      <input id="productPrice" type="number" min="0" step="0.01" required>
+      <label>Foto del producto (desde tu galería)</label>
+      <input id="productImageFile" type="file" accept="image/*">
+      <button id="saveProductButton" type="submit">Guardar producto</button>
+      <p id="productMessage" style="color:#b9dcff;white-space:pre-wrap;margin-top:10px"></p>
+    </form>
+    <div id="products"></div>
+  </div>
+</section>
+
+<section class="view" id="view-orders">
+  <div class="panel">
+    <h2>Pedidos de clientes</h2>
+    <div class="notice"><b>Los pedidos todavía se confirman por WhatsApp.</b><br>Actualmente el catálogo envía los datos del comprador a tu WhatsApp, pero no guarda una copia en una base de datos. Para mostrar aquí el historial, estados y seguimiento de pedidos, tendremos que conectar el formulario de compra con una nueva tabla de pedidos. No hemos activado datos ficticios.</div>
+  </div>
+</section>
+
+<section class="view" id="view-inventory">
+  <div class="panel">
+    <h2>Control de inventario</h2>
+    <div class="notice"><b>Próxima mejora.</b><br>Podremos añadir existencias por producto, marcar artículos agotados y mostrar avisos de pocas unidades. Primero hay que incorporar el campo de existencias a la base de datos para no alterar los productos que ya tienes.</div>
+  </div>
+</section>
+
+<section class="view" id="view-images">
+  <div class="panel">
+    <h2>Galería de imágenes</h2>
+    <p>Vista de las fotos que ya están asociadas a tus categorías y productos.</p>
+    <div id="imageGallery" class="gallery"></div>
+  </div>
+</section>
+
+<section class="view" id="view-settings">
+  <div class="panel">
+    <h2>Mi tienda · WhatsApp</h2>
+    <p>Configura el número que recibirá los pedidos de tus clientes.</p>
+    <form id="settingsForm">
+      <label>Número de WhatsApp con código de país</label>
+      <input id="whatsapp" placeholder="Ej. 535XXXXXXXX" required>
+      <button id="saveWhatsappButton" type="submit">Guardar WhatsApp</button>
+      <p id="whatsappMessage" style="color:#b9dcff;white-space:pre-wrap;margin-top:10px"></p>
+    </form>
+  </div>
+</section>
+
+<section class="view" id="view-security">
+  <div class="panel">
+    <h2>Seguridad · Cambiar contraseña</h2>
+    <p>Actualiza la contraseña de acceso a este panel privado.</p>
+    <form id="passwordForm">
+      <label>Nueva contraseña</label>
+      <input id="newPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+      <label>Repetir nueva contraseña</label>
+      <input id="confirmPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="Escribe la contraseña otra vez">
+      <button id="changePasswordButton" type="submit">Cambiar contraseña</button>
+      <p id="passwordMessage" style="color:#b9dcff;white-space:pre-wrap;margin-top:10px"></p>
+    </form>
+  </div>
+</section>
 </section>
 </main>
 
@@ -126,6 +197,32 @@ const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 const $ = id => document.getElementById(id);
 let categories = [];
+let productsData = [];
+
+function showView(name){
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll(".nav-btn").forEach(button=>{
+  button.addEventListener("click",()=>showView(button.dataset.view));
+});
+
+function updateDashboard(){
+  $("categoryCount").textContent=categories.length;
+  $("productCount").textContent=productsData.length;
+  $("imageCount").textContent=categories.filter(c=>c.image_url).length+productsData.filter(p=>p.image_url).length;
+  renderImageGallery();
+}
+function renderImageGallery(){
+  const items=[
+    ...categories.filter(c=>c.image_url).map(c=>({name:c.name,type:"Categoría",url:c.image_url})),
+    ...productsData.filter(p=>p.image_url).map(p=>({name:p.name,type:"Producto",url:p.image_url}))
+  ];
+  $("imageGallery").innerHTML=items.length?items.map(item=>`
+    <div class="gallery-card"><img src="${safe(item.url)}" alt=""><b>${safe(item.name)}</b><br><small>${item.type}</small></div>
+  `).join(""):"<p>Todavía no hay imágenes en el catálogo.</p>";
+}
 
 function msg(text){
   $("message").textContent=text;
@@ -213,6 +310,7 @@ async function loadAll(){
   if(error){msg(error.message);return;}
   categories=data||[];
   renderCategories();
+  updateDashboard();
   fillCategorySelect();
   await loadProducts();
   await loadSettings();
@@ -321,6 +419,8 @@ async function loadProducts(){
   const {data,error}=await db.from("rpg_products")
     .select("*").order("created_at",{ascending:false});
   if(error){msg(error.message);return;}
+  productsData=data||[];
+  updateDashboard();
   $("products").innerHTML="<hr><h3>Productos existentes</h3>"+
   (data.length?data.map(p=>`
     <div class="item">
