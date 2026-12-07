@@ -8,14 +8,44 @@ create table if not exists public.rpg_orders (
   customer_name text not null,
   customer_last_name text not null,
   customer_phone text not null,
-  delivery_address text not null,
+  delivery_address text not null default '',
+  delivery_method text,
   payment_method text not null check (payment_method in ('Efectivo','Transferencia')),
   product_name text not null,
   product_price numeric(12,2) not null check (product_price >= 0),
   product_image_url text,
   status text not null default 'Nuevo'
-    check (status in ('Nuevo','Confirmado','En preparación','Enviado','Entregado','Cancelado'))
 );
+
+
+-- Mantener compatibles las instalaciones anteriores y habilitar los nuevos estados.
+alter table public.rpg_orders
+  add column if not exists delivery_method text;
+
+alter table public.rpg_orders
+  alter column delivery_address set default '';
+
+alter table public.rpg_orders
+  drop constraint if exists rpg_orders_status_check;
+
+alter table public.rpg_orders
+  add constraint rpg_orders_status_check
+  check (status in (
+    'Nuevo',
+    'Confirmado',
+    'En preparación',
+    'Listo para recoger',
+    'En camino',
+    'Entregado',
+    'Cancelado'
+  ));
+
+alter table public.rpg_orders
+  drop constraint if exists rpg_orders_delivery_method_check;
+
+alter table public.rpg_orders
+  add constraint rpg_orders_delivery_method_check
+  check (delivery_method is null or delivery_method in ('Domicilio','Recogida en tienda'));
 
 create index if not exists rpg_orders_created_at_idx
   on public.rpg_orders (created_at desc);
