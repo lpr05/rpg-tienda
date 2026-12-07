@@ -550,10 +550,10 @@ footer {
     <input id="clienteApellido" name="apellidos" autocomplete="family-name" required maxlength="100" placeholder="Tus apellidos">
     <label for="clienteTelefono">Teléfono de contacto</label>
     <input id="clienteTelefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel" required maxlength="30" placeholder="Número donde podemos contactarte">
-    <label>¿Cómo deseas recibir tu compra?</label>
-    <div class="opciones-pago">
-      <label class="opcion-pago"><input type="radio" name="entrega" value="Domicilio" required> Domicilio</label>
-      <label class="opcion-pago"><input type="radio" name="entrega" value="Recogida en tienda" required> Recogida en tienda</label>
+    <label style="display:block;margin-top:18px;font-size:16px;font-weight:800;color:#fff">🚚 ¿CÓMO DESEAS RECIBIR TU COMPRA?</label>
+    <div class="opciones-pago" style="display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 14px">
+      <label class="opcion-pago" style="display:flex;align-items:center;gap:8px"><input type="radio" name="entrega" value="Domicilio" required> 🏠 Domicilio</label>
+      <label class="opcion-pago" style="display:flex;align-items:center;gap:8px"><input type="radio" name="entrega" value="Recogida en tienda" required> 🛍️ Recogida en tienda</label>
     </div>
     <div id="avisoEntrega" class="ayuda" style="display:none;padding:12px;border-radius:10px;background:rgba(32,105,170,.16);margin:10px 0"></div>
     <div id="bloqueDireccion" style="display:none">
