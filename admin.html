@@ -17,8 +17,8 @@ main{max-width:1250px;margin:auto;padding:22px}
 h2{font-size:21px;margin-top:0}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .top-actions{display:flex;gap:7px;flex-wrap:wrap}
-.navbar{display:flex;gap:9px;overflow-x:auto;padding:10px 2px 16px;margin-bottom:14px;scrollbar-width:thin}
-.nav-btn{flex:0 0 auto;background:#102f59;color:#c9e2ff;border:1px solid #31577f;padding:12px 16px;border-radius:11px;margin:0;white-space:nowrap}
+.navbar{display:flex;flex-wrap:wrap;gap:9px;overflow:visible;padding:10px 2px 16px;margin-bottom:14px;touch-action:pan-y}
+.nav-btn{flex:1 1 auto;background:#102f59;color:#c9e2ff;border:1px solid #31577f;padding:12px 16px;border-radius:11px;margin:0;white-space:nowrap;touch-action:manipulation}
 .nav-btn.active{background:#b9dcff;color:#082448;box-shadow:0 5px 15px #0004}
 .view{display:none}.view.active{display:block}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:16px 0}
@@ -92,12 +92,12 @@ hr{border-color:#31577f;margin:20px 0}
 <nav class="navbar" aria-label="Secciones administrativas">
   <button type="button" class="nav-btn active" data-view="home">⌂ Inicio</button>
   <button type="button" class="nav-btn" data-view="categories">▦ Categorías</button>
-  <button class="nav-btn" data-view="products">□ Productos</button>
-  <button class="nav-btn" data-view="orders">🛍 Pedidos</button>
-  <button class="nav-btn" data-view="inventory">▤ Inventario</button>
-  <button class="nav-btn" data-view="images">▧ Imágenes</button>
-  <button class="nav-btn" data-view="settings">⚙ Mi tienda</button>
-  <button class="nav-btn" data-view="security">♙ Seguridad</button>
+  <button type="button" class="nav-btn" data-view="products">□ Productos</button>
+  <button type="button" class="nav-btn" data-view="orders">🛍 Pedidos</button>
+  <button type="button" class="nav-btn" data-view="inventory">▤ Inventario</button>
+  <button type="button" class="nav-btn" data-view="images">▧ Imágenes</button>
+  <button type="button" class="nav-btn" data-view="settings">⚙ Mi tienda</button>
+  <button type="button" class="nav-btn" data-view="security">♙ Seguridad</button>
 </nav>
 
 <section class="view active" id="view-home">
