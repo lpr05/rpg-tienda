@@ -269,14 +269,48 @@ body {
   overflow: hidden;
   background: rgba(255,255,255,.045);
 }
-.encabezado-categoria {
-  padding: 14px 16px;
-  background: linear-gradient(100deg,#164a82,#0b2b56);
-  color: white;
-  font-size: 20px;
-  font-weight: 800;
+.categoria-toggle {
+  display:block;
+  position:relative;
+  width:100%;
+  min-height:120px;
+  padding:0;
+  border:0;
+  background:linear-gradient(100deg,#164a82,#0b2b56);
+  color:white;
+  text-align:left;
+  cursor:pointer;
 }
-.productos-categoria { padding: 12px; }
+.categoria-toggle img {
+  display:block;
+  width:100%;
+  height:165px;
+  object-fit:cover;
+}
+.categoria-toggle .nombre-categoria {
+  position:absolute;
+  inset:auto 0 0;
+  padding:35px 16px 16px;
+  color:white;
+  font-size:22px;
+  font-weight:800;
+  text-shadow:0 2px 8px #000;
+  background:linear-gradient(transparent,rgba(0,0,0,.9));
+}
+.categoria-toggle .flecha-categoria {
+  position:absolute;
+  right:16px;
+  top:14px;
+  padding:6px 10px;
+  border-radius:20px;
+  background:rgba(0,0,0,.55);
+  color:white;
+  font-size:20px;
+}
+.categoria-toggle.abierta .flecha-categoria { transform:rotate(180deg); }
+.contenido-categoria { display:none; padding:12px; }
+.contenido-categoria.visible { display:block; animation:entrar .25s ease; }
+.productos-categoria { padding:0; }
 .producto-categoria {
   margin: 0 0 10px;
   border-radius: 10px;
@@ -453,42 +487,49 @@ async function cargarCatalogo() {
   categorias.forEach(categoria => {
     const bloque = document.createElement("section");
     bloque.className = "grupo-categoria";
-    const encabezado = document.createElement("div");
-    encabezado.className = "encabezado-categoria";
-    encabezado.textContent = "📂 " + categoria.name;
-    bloque.appendChild(encabezado);
-    const portada = document.createElement("div");
-    portada.className = "tarjeta-categoria" + (categoria.image_url ? "" : " sin-foto");
+
+    // La categoría funciona como una carpeta: primero solo se ve su portada.
+    const botonCategoria = document.createElement("button");
+    botonCategoria.type = "button";
+    botonCategoria.className = "categoria-toggle";
 
     if (categoria.image_url) {
       const img = document.createElement("img");
       img.src = categoria.image_url;
       img.alt = categoria.name;
       img.loading = "lazy";
-      img.onerror = () => {
-        img.remove();
-        bloque.classList.add("sin-foto");
-      };
-      portada.appendChild(img);
+      img.onerror = () => img.remove();
+      botonCategoria.appendChild(img);
     }
+
+    const nombreCategoria = document.createElement("span");
+    nombreCategoria.className = "nombre-categoria";
+    nombreCategoria.textContent = categoria.name;
+    botonCategoria.appendChild(nombreCategoria);
+
+    const flechaCategoria = document.createElement("span");
+    flechaCategoria.className = "flecha-categoria";
+    flechaCategoria.textContent = "⌄";
+    botonCategoria.appendChild(flechaCategoria);
+    bloque.appendChild(botonCategoria);
+
+    const contenidoCategoria = document.createElement("div");
+    contenidoCategoria.className = "contenido-categoria";
 
     if (categoria.description) {
       const desc = document.createElement("p");
       desc.className = "descripcion-categoria";
       desc.textContent = categoria.description;
-      portada.appendChild(desc);
+      contenidoCategoria.appendChild(desc);
     }
-    if (categoria.image_url || categoria.description) bloque.appendChild(portada);
 
-    const zonaProductos = document.createElement("div");
-    zonaProductos.className = "productos-categoria";
     const listaProductos = productos.filter(p => String(p.category_id) === String(categoria.id));
 
     if (!listaProductos.length) {
       const vacio = document.createElement("p");
       vacio.className = "descripcion-categoria";
       vacio.textContent = "Próximamente añadiremos productos a esta categoría.";
-      zonaProductos.appendChild(vacio);
+      contenidoCategoria.appendChild(vacio);
     }
 
     listaProductos.forEach(producto => {
@@ -556,10 +597,17 @@ async function cargarCatalogo() {
 
       tarjeta.appendChild(botonNombre);
       tarjeta.appendChild(detalle);
-      zonaProductos.appendChild(tarjeta);
+      contenidoCategoria.appendChild(tarjeta);
     });
 
-    bloque.appendChild(zonaProductos);
+    botonCategoria.addEventListener("click", () => {
+      const abierta = contenidoCategoria.classList.toggle("visible");
+      botonCategoria.classList.toggle("abierta", abierta);
+      botonCategoria.setAttribute("aria-expanded", String(abierta));
+    });
+    botonCategoria.setAttribute("aria-expanded", "false");
+
+    bloque.appendChild(contenidoCategoria);
     lista.appendChild(bloque);
   });
 }
