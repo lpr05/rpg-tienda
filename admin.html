@@ -85,9 +85,10 @@ hr{border-color:#31577f;margin:20px 0}
 <textarea id="productDescription"></textarea>
 <label>Precio</label>
 <input id="productPrice" type="number" min="0" step="0.01" required>
-<label>Enlace de fotografía</label>
-<input id="productImage" type="url" placeholder="https://...">
-<button type="submit">Guardar producto</button>
+<label>Foto del producto (desde tu galería)</label>
+<input id="productImageFile" type="file" accept="image/*">
+<button id="saveProductButton" type="submit">Guardar producto</button>
+<p id="productMessage" style="color:#b9dcff;white-space:pre-wrap;margin-top:10px"></p>
 </form>
 <div id="products"></div>
 </div>
@@ -123,6 +124,18 @@ async function uploadCategoryImage(file){
   if(file.size>8*1024*1024)throw new Error("La foto debe pesar menos de 8 MB.");
   const extension=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
   const path="categories/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+extension;
+  const {error}=await db.storage.from("rpg-images").upload(path,file,{contentType:file.type,upsert:false});
+  if(error)throw error;
+  const {data}=db.storage.from("rpg-images").getPublicUrl(path);
+  return data.publicUrl;
+}
+
+async function uploadProductImage(file){
+  if(!file)return null;
+  if(!file.type.startsWith("image/"))throw new Error("Selecciona un archivo de imagen.");
+  if(file.size>8*1024*1024)throw new Error("La foto debe pesar menos de 8 MB.");
+  const extension=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+  const path="products/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+extension;
   const {error}=await db.storage.from("rpg-images").upload(path,file,{contentType:file.type,upsert:false});
   if(error)throw error;
   const {data}=db.storage.from("rpg-images").getPublicUrl(path);
@@ -261,17 +274,34 @@ window.deleteCategory=async id=>{
 
 $("productForm").addEventListener("submit",async e=>{
   e.preventDefault();
-  const {error}=await db.from("rpg_products").insert({
-    name:$("productName").value.trim(),
-    category_id:$("productCategory").value,
-    description:$("productDescription").value.trim(),
-    price:Number($("productPrice").value),
-    image_url:$("productImage").value.trim()||null
-  });
-  if(error){msg(error.message);return;}
-  e.target.reset();
-  msg("Producto creado.");
-  await loadProducts();
+  const button=$("saveProductButton");
+  const status=$("productMessage");
+  button.disabled=true;
+  status.textContent="Guardando producto...";
+  msg("Guardando producto...");
+  try{
+    const file=$("productImageFile").files[0]||null;
+    status.textContent=file?"Subiendo foto y guardando producto...":"Guardando producto...";
+    const imageUrl=await uploadProductImage(file);
+    const {error}=await db.from("rpg_products").insert({
+      name:$("productName").value.trim(),
+      category_id:$("productCategory").value,
+      description:$("productDescription").value.trim(),
+      price:Number($("productPrice").value),
+      image_url:imageUrl
+    });
+    if(error)throw error;
+    e.target.reset();
+    status.textContent="¡Producto guardado correctamente!";
+    msg("Producto creado correctamente.");
+    await loadProducts();
+  }catch(error){
+    console.error("Error al guardar producto:",error);
+    status.textContent="ERROR: "+(error.message||String(error));
+    msg("No se pudo guardar el producto: "+(error.message||String(error)));
+  }finally{
+    button.disabled=false;
+  }
 });
 
 async function loadProducts(){
