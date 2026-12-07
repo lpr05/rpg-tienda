@@ -28,7 +28,9 @@ h2{font-size:21px;margin-top:0}
 .notice{background:#0a2140;border:1px solid #31577f;padding:16px;border-radius:12px;color:#c9e2ff;line-height:1.55}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
 .gallery-card{background:#071c36;padding:9px;border-radius:11px;overflow:hidden}
-.gallery-card img{width:100%;height:125px;object-fit:cover;border-radius:8px}
+.gallery-preview{position:relative;min-height:125px;background:#102f59;border-radius:8px;overflow:hidden}
+.gallery-card img{display:block;width:100%;height:125px;object-fit:cover;border-radius:8px}
+.gallery-error{display:none;min-height:125px;place-items:center;text-align:center;padding:12px;color:#b9d8fa;font-size:12px}
 @media(max-width:650px){main{padding:12px}.panel{padding:16px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat strong{font-size:25px}header{padding:17px}header h1{font-size:31px}}
 input,textarea,select{width:100%;padding:13px;margin:7px 0 14px;border-radius:8px;border:1px solid #54759a;background:#071c36;color:white;font-size:15px}
 button{border:0;border-radius:8px;padding:12px 17px;background:#b9dcff;color:#082448;font-weight:bold;cursor:pointer;margin:4px}
@@ -173,6 +175,7 @@ hr{border-color:#31577f;margin:20px 0}
       <option value="Entregado">Entregados</option>
       <option value="Cancelado">Cancelados</option>
     </select>
+    <p id="ordersMessage" style="color:#b9dcff;white-space:pre-wrap" aria-live="polite"></p>
     <div id="ordersList"><div class="notice">Cargando pedidos...</div></div>
   </div>
 </section>
@@ -254,7 +257,14 @@ function renderImageGallery(){
     ...productsData.filter(p=>p.image_url).map(p=>({name:p.name,type:"Producto",url:p.image_url}))
   ];
   $("imageGallery").innerHTML=items.length?items.map(item=>`
-    <div class="gallery-card"><img src="${safe(item.url)}" alt=""><b>${safe(item.name)}</b><br><small>${item.type}</small></div>
+    <div class="gallery-card">
+      <div class="gallery-preview">
+        <img src="${safe(item.url)}" alt="Foto de ${safe(item.name)}" loading="lazy"
+          onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
+        <span class="gallery-error">Foto no disponible. Revisa el archivo en Supabase Storage.</span>
+      </div>
+      <b>${safe(item.name)}</b><br><small>${item.type}</small>
+    </div>
   `).join(""):"<p>Todavía no hay imágenes en el catálogo.</p>";
 }
 
@@ -586,9 +596,26 @@ async function loadOrders(){
 
 window.updateOrderStatus=async(id,status)=>{
   if(!ORDER_STATUSES.includes(status))return;
-  const {error}=await db.from("rpg_orders").update({status,updated_at:new Date().toISOString()}).eq("id",id);
-  if(error){alert("No se pudo actualizar el pedido: "+error.message);await loadOrders();return;}
-  await loadOrders();
+  const select=$("status-"+id);
+  const message=$("ordersMessage");
+  if(select)select.disabled=true;
+  message.textContent="Guardando estado del pedido...";
+  try{
+    const {data,error}=await db.from("rpg_orders")
+      .update({status,updated_at:new Date().toISOString()})
+      .eq("id",id)
+      .select("id")
+      .maybeSingle();
+    if(error)throw error;
+    if(!data)throw new Error("No se confirmó ningún pedido actualizado. Comprueba los permisos de administración.");
+    message.textContent="Estado actualizado correctamente: "+status+".";
+    await loadOrders();
+  }catch(error){
+    message.textContent="No se pudo guardar el estado: "+(error.message||String(error));
+    await loadOrders();
+  }finally{
+    if(select)select.disabled=false;
+  }
 };
 
 $("refreshOrders").addEventListener("click",loadOrders);
