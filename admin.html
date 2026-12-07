@@ -324,22 +324,59 @@ window.editProduct=async id=>{
   const {data,error}=await db.from("rpg_products")
     .select("*").eq("id",id).single();
   if(error){msg(error.message);return;}
-  const name=prompt("Nombre:",data.name);
+
+  const name=prompt("Nombre del producto:",data.name);
   if(name===null)return;
   const price=prompt("Precio:",data.price);
   if(price===null)return;
+  if(price.trim()==="" || !Number.isFinite(Number(price)) || Number(price)<0){
+    msg("Escribe un precio válido.");
+    return;
+  }
   const description=prompt("Descripción:",data.description||"");
   if(description===null)return;
-  const image=prompt("Enlace de imagen:",data.image_url||"");
-  if(image===null)return;
+
+  let imageUrl=data.image_url||null;
+  const changePhoto=confirm("¿Quieres cambiar la foto del producto desde tu galería?\n\nAceptar: elegir una foto nueva.\nCancelar: conservar la foto actual.");
+  if(changePhoto){
+    const file=await new Promise(resolve=>{
+      const picker=document.createElement("input");
+      picker.type="file";
+      picker.accept="image/*";
+      picker.style.display="none";
+      document.body.appendChild(picker);
+      picker.addEventListener("change",()=>{
+        const selected=picker.files && picker.files[0] ? picker.files[0] : null;
+        picker.remove();
+        resolve(selected);
+      },{once:true});
+      picker.addEventListener("cancel",()=>{
+        picker.remove();
+        resolve(null);
+      },{once:true});
+      picker.click();
+    });
+    if(file){
+      try{
+        msg("Subiendo la nueva foto del producto...");
+        imageUrl=await uploadProductImage(file);
+      }catch(uploadError){
+        msg("No se pudo subir la foto: "+(uploadError.message||String(uploadError)));
+        return;
+      }
+    }
+  }
+
+  msg("Guardando cambios del producto...");
   const {error:updateError}=await db.from("rpg_products")
     .update({
       name:name.trim(),
       price:Number(price),
-      description,
-      image_url:image.trim()||null
+      description:description.trim(),
+      image_url:imageUrl
     }).eq("id",id);
-  if(updateError){msg(updateError.message);return;}
+  if(updateError){msg("No se pudieron guardar los cambios: "+updateError.message);return;}
+  msg("Producto actualizado correctamente.");
   await loadProducts();
 };
 
