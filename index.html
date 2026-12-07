@@ -264,9 +264,46 @@ body {
 }
 .producto-categoria {
   margin: 0 12px 12px;
-  padding: 13px;
   border-radius: 10px;
+  overflow: hidden;
   background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.12);
+}
+.producto-nombre {
+  width: 100%;
+  padding: 16px;
+  border: 0;
+  background: linear-gradient(100deg,#123d72,#0b2b56);
+  color: white;
+  text-align: left;
+  font-size: 16px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.producto-nombre span { transition: transform .25s; }
+.producto-nombre.abierto span { transform: rotate(180deg); }
+.producto-detalle { display: none; padding: 14px; }
+.producto-detalle.visible { display: block; animation: entrar .25s ease; }
+.producto-detalle img {
+  display: block;
+  width: 100%;
+  height: 210px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+.boton-pedido {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 11px 16px;
+  border-radius: 22px;
+  background: #c4e0ff;
+  color: #09264c;
+  text-decoration: none;
+  font-weight: bold;
 }
 
 footer {
@@ -369,8 +406,14 @@ async function cargarCatalogo() {
     db.from("rpg_settings").select("whatsapp_number").eq("id", 1).maybeSingle()
   ]);
 
-  if (settingsRes.data) {
-    numeroWhatsApp = settingsRes.data.whatsapp_number || "";
+  if (settingsRes.error) {
+    console.error("No se pudo leer el WhatsApp:", settingsRes.error);
+    numeroWhatsApp = "";
+  } else {
+    numeroWhatsApp = String(settingsRes.data?.whatsapp_number || "").replace(/\D/g, "");
+  }
+  if (prodRes.error) {
+    console.error("No se pudieron cargar los productos:", prodRes.error);
   }
 
   if (catRes.error) {
@@ -430,52 +473,67 @@ async function cargarCatalogo() {
       const tarjeta = document.createElement("div");
       tarjeta.className = "producto-categoria";
 
+      const botonNombre = document.createElement("button");
+      botonNombre.type = "button";
+      botonNombre.className = "producto-nombre";
+      botonNombre.textContent = producto.name;
+      const flecha = document.createElement("span");
+      flecha.textContent = "⌄";
+      botonNombre.appendChild(flecha);
+
+      const detalle = document.createElement("div");
+      detalle.className = "producto-detalle";
+
       if (producto.image_url) {
         const foto = document.createElement("img");
         foto.src = producto.image_url;
         foto.alt = producto.name;
-        foto.style.width = "100%";
-        foto.style.maxHeight = "220px";
-        foto.style.objectFit = "cover";
-        foto.style.borderRadius = "10px";
-        tarjeta.appendChild(foto);
+        foto.loading = "lazy";
+        foto.onerror = () => foto.remove();
+        detalle.appendChild(foto);
       }
 
-      const nombre = document.createElement("h4");
-      nombre.textContent = producto.name;
-      tarjeta.appendChild(nombre);
-
       if (producto.description) {
-        const detalle = document.createElement("p");
-        detalle.textContent = producto.description;
-        tarjeta.appendChild(detalle);
+        const texto = document.createElement("p");
+        texto.textContent = producto.description;
+        texto.style.marginBottom = "10px";
+        detalle.appendChild(texto);
       }
 
       const precio = document.createElement("p");
-      precio.textContent = Number(producto.price).toLocaleString("es-ES", {
+      precio.textContent = "Precio: " + Number(producto.price).toLocaleString("es-ES", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
       });
       precio.style.fontWeight = "bold";
-      tarjeta.appendChild(precio);
+      detalle.appendChild(precio);
 
       const pedido = document.createElement("a");
-      pedido.textContent = numeroWhatsApp ? "PEDIR POR WHATSAPP" : "WhatsApp no configurado";
-      pedido.href = numeroWhatsApp
-        ? "https://wa.me/" + numeroWhatsApp.replace(/\D/g, "") +
-          "?text=" + encodeURIComponent("Hola, quiero pedir: " + producto.name)
-        : "#";
+      pedido.className = "boton-pedido";
+      pedido.textContent = "PEDIR POR WHATSAPP";
+      const textoPedido = "Hola, quiero pedir: " + producto.name;
+      const enlaceWhatsApp = "https://wa.me/" + numeroWhatsApp +
+        "?text=" + encodeURIComponent(textoPedido);
+      pedido.href = numeroWhatsApp ? enlaceWhatsApp : "https://wa.me/";
       pedido.target = "_blank";
-      pedido.rel = "noopener";
-      pedido.style.display = "inline-block";
-      pedido.style.padding = "10px 15px";
-      pedido.style.borderRadius = "20px";
-      pedido.style.background = "#c4e0ff";
-      pedido.style.color = "#09264c";
-      pedido.style.textDecoration = "none";
-      pedido.style.fontWeight = "bold";
-      tarjeta.appendChild(pedido);
+      pedido.rel = "noopener noreferrer";
+      pedido.addEventListener("click", event => {
+        if (!numeroWhatsApp) {
+          event.preventDefault();
+          alert("No se pudo cargar el número de WhatsApp. Recarga el catálogo e inténtalo de nuevo.");
+        }
+      });
+      detalle.appendChild(pedido);
 
+      botonNombre.addEventListener("click", () => {
+        const abierto = detalle.classList.toggle("visible");
+        botonNombre.classList.toggle("abierto", abierto);
+        botonNombre.setAttribute("aria-expanded", String(abierto));
+      });
+      botonNombre.setAttribute("aria-expanded", "false");
+
+      tarjeta.appendChild(botonNombre);
+      tarjeta.appendChild(detalle);
       bloque.appendChild(tarjeta);
     });
 
@@ -483,7 +541,6 @@ async function cargarCatalogo() {
   });
 }
 
-document.addEventListener("DOMContentLoaded", cargarCatalogo);
 </script>
 
 </body>
