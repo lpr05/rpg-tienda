@@ -102,6 +102,19 @@ hr{border-color:#31577f;margin:20px 0}
 <p id="whatsappMessage" style="color:#b9dcff;white-space:pre-wrap;margin-top:10px"></p>
 </form>
 </div>
+
+<div class="panel">
+<h2>4. Cambiar contraseña</h2>
+<p>Actualiza la contraseña de acceso a este panel privado.</p>
+<form id="passwordForm">
+<label>Nueva contraseña</label>
+<input id="newPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+<label>Repetir nueva contraseña</label>
+<input id="confirmPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="Escribe la contraseña otra vez">
+<button id="changePasswordButton" type="submit">Cambiar contraseña</button>
+<p id="passwordMessage" style="color:#b9dcff;white-space:pre-wrap;margin-top:10px"></p>
+</form>
+</div>
 </section>
 </main>
 
@@ -434,6 +447,42 @@ $("settingsForm").addEventListener("submit",async e=>{
     $("whatsappMessage").textContent="ERROR: "+(error.message||String(error));
   }finally{
     if(button) button.disabled=false;
+  }
+});
+
+$("passwordForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=$("changePasswordButton");
+  const status=$("passwordMessage");
+  const password=$("newPassword").value;
+  const confirmation=$("confirmPassword").value;
+
+  if(password.length<8){
+    status.textContent="La contraseña debe tener al menos 8 caracteres.";
+    return;
+  }
+  if(password!==confirmation){
+    status.textContent="Las contraseñas no coinciden. Revísalas e inténtalo otra vez.";
+    return;
+  }
+
+  button.disabled=true;
+  status.textContent="Actualizando contraseña...";
+  try{
+    const {data:{user},error:userError}=await db.auth.getUser();
+    if(userError) throw userError;
+    if(!user){
+      throw new Error("Tu sesión no está activa. Vuelve a iniciar sesión.");
+    }
+    const {error}=await db.auth.updateUser({password});
+    if(error) throw error;
+    e.target.reset();
+    status.textContent="¡Contraseña cambiada correctamente! La próxima vez que entres al panel, utiliza la nueva contraseña.";
+  }catch(error){
+    console.error("Error al cambiar contraseña:",error);
+    status.textContent="No se pudo cambiar la contraseña: "+(error.message||String(error));
+  }finally{
+    button.disabled=false;
   }
 });
 
