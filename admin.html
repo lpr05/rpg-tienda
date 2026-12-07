@@ -99,6 +99,7 @@ hr{border-color:#31577f;margin:20px 0}
   <button type="button" class="nav-btn" data-view="inventory">▤ Inventario</button>
   <button type="button" class="nav-btn" data-view="images">▧ Imágenes</button>
   <button type="button" class="nav-btn" data-view="settings">⚙ Mi tienda</button>
+  <button type="button" class="nav-btn" data-view="currency">💱 Monedas</button>
   <button type="button" class="nav-btn" data-view="security">♙ Seguridad</button>
 </nav>
 
@@ -205,6 +206,20 @@ hr{border-color:#31577f;margin:20px 0}
       <button id="saveWhatsappButton" type="submit">Guardar WhatsApp</button>
       <p id="whatsappMessage" style="color:#b9dcff;white-space:pre-wrap;margin-top:10px"></p>
     </form>
+  </div>
+</section>
+
+<section class="view" id="view-currency">
+  <div class="panel">
+    <h2>Monedas y tasa de cambio</h2>
+    <p>Los precios de tus productos se mantienen en CUP. Aquí defines cuántos CUP equivale 1 USD.</p>
+    <form id="currencyForm">
+      <label for="usdExchangeRate">Cambio actual: 1 USD equivale a cuántos CUP</label>
+      <input id="usdExchangeRate" type="number" min="0.0001" step="0.0001" required placeholder="Ej. 450">
+      <button id="saveCurrencyButton" type="submit">Guardar tasa de cambio</button>
+      <p id="currencyMessage" style="color:#b9dcff;white-space:pre-wrap;margin-top:10px" aria-live="polite"></p>
+    </form>
+    <div class="notice">La tasa guardada se aplicará a las nuevas compras en USD. Los pedidos anteriores conservarán la tasa con la que fueron realizados.</div>
   </div>
 </section>
 
@@ -585,7 +600,8 @@ async function loadOrders(){
       <p><b>Tipo de entrega:</b> ${safe(o.delivery_method||"No especificada")}</p>
       ${o.delivery_method==="Domicilio"?`<p><b>Dirección:</b> ${safe(o.delivery_address||"No indicada")}</p>`:""}
       ${o.delivery_method==="Recogida en tienda"?'<p><b>Recogida:</b> En tienda</p>':""}
-      <p><b>Tipo de pago:</b> ${safe(o.payment_method)}</p>
+      <p><b>Tipo de pago:</b> ${safe(o.payment_method)}${o.payment_currency?" · "+safe(o.payment_currency):""}</p>
+      ${o.payment_currency==="USD"?'<p><b>Equivalente pagado:</b> '+safe(Number(o.amount_usd||0).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2}))+' USD · Tasa aplicada: '+safe(o.exchange_rate)+' CUP/USD</p>':""}
       <label for="status-${safe(o.id)}">Estado del pedido</label>
       <select id="status-${safe(o.id)}" onchange="updateOrderStatus('${safe(o.id)}',this.value)">
         ${ORDER_STATUSES.map(s=>`<option value="${s}" ${o.status===s?"selected":""}>${s}</option>`).join("")}
@@ -628,8 +644,35 @@ async function loadSettings(){
     msg("No se pudo leer la configuración de WhatsApp: "+error.message);
     return;
   }
-  if(data) $("whatsapp").value=data.whatsapp_number||"";
+  if(data){
+    $("whatsapp").value=data.whatsapp_number||"";
+    $("usdExchangeRate").value=data.usd_exchange_rate||"";
+  }
 }
+
+$("currencyForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=$("saveCurrencyButton");
+  const status=$("currencyMessage");
+  const rate=Number($("usdExchangeRate").value);
+  if(!Number.isFinite(rate)||rate<=0){status.textContent="Introduce una tasa mayor que cero.";return;}
+  button.disabled=true;
+  status.textContent="Guardando tasa de cambio...";
+  try{
+    const {data:existing,error:readError}=await db.from("rpg_settings").select("id").eq("id",1).maybeSingle();
+    if(readError) throw readError;
+    let result;
+    if(existing){
+      result=await db.from("rpg_settings").update({usd_exchange_rate:rate,updated_at:new Date().toISOString()}).eq("id",1);
+    }else{
+      result=await db.from("rpg_settings").insert({id:1,whatsapp_number:"",usd_exchange_rate:rate,updated_at:new Date().toISOString()});
+    }
+    if(result.error) throw result.error;
+    status.textContent="¡Tasa guardada! 1 USD = "+rate.toLocaleString("es-ES")+" CUP.";
+  }catch(error){
+    status.textContent="No se pudo guardar la tasa: "+(error.message||String(error));
+  }finally{button.disabled=false;}
+});
 
 $("settingsForm").addEventListener("submit",async e=>{
   e.preventDefault();
